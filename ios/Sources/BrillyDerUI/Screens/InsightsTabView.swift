@@ -1,11 +1,17 @@
 import SwiftUI
 import BrillyDerCore
+#if canImport(UIKit)
+import UIKit
+#endif
 
 public struct InsightsTabView: View {
     @Environment(BrillyAppStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedTrendIndex: Int? = nil
     @State private var showingPerfExplainer: Bool = false
+    @State private var showingStatsExport: Bool = false
+    @State private var quickCopiedStats: Bool = false
+    @State private var quickCopyResetTask: Task<Void, Never>? = nil
     @State private var chartsRevealed: Bool = false
 
     public var body: some View {
@@ -135,10 +141,33 @@ public struct InsightsTabView: View {
                                 }
 
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text("\(snap.analyzedCount) Analyzed Game\(snap.analyzedCount == 1 ? "" : "s")")
-                                        .font(.headline)
-                                        .contentTransition(.numericText())
-                                        .foregroundStyle(BrillyPalette.inkPrimary)
+                                    HStack(alignment: .center, spacing: 6) {
+                                        Text("\(snap.analyzedCount) Analyzed Game\(snap.analyzedCount == 1 ? "" : "s")")
+                                            .font(.headline)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.8)
+                                            .contentTransition(.numericText())
+                                            .foregroundStyle(BrillyPalette.inkPrimary)
+                                        Spacer(minLength: 4)
+                                        Button {
+                                            showingStatsExport = true
+                                            store.triggerHaptic(.move)
+                                        } label: {
+                                            Label("Export", systemImage: "square.and.arrow.up")
+                                                .font(.caption2.weight(.bold))
+                                                .foregroundStyle(BrillyPalette.brillyTeal)
+                                                .padding(.horizontal, 9)
+                                                .padding(.vertical, 5)
+                                                .background(
+                                                    Capsule()
+                                                        .fill(BrillyPalette.brillyTeal.opacity(0.14))
+                                                        .overlay(Capsule().strokeBorder(BrillyPalette.brillyTeal.opacity(0.32), lineWidth: 1))
+                                                )
+                                                .contentShape(Capsule())
+                                        }
+                                        .buttonStyle(BrillyPressScaleStyle())
+                                        .accessibilityLabel("Export Coach Snapshot")
+                                    }
                                     HStack(spacing: 10) {
                                         recordPill("W", snap.wins, Color(hex: 0x22C55E))
                                         recordPill("D", snap.draws, BrillyPalette.inkSecondary)
@@ -400,6 +429,81 @@ public struct InsightsTabView: View {
                             .padding(16)
                             .brillySurface(store.surfaceStyle, cornerRadius: 20)
                         }
+
+                        // MARK: - 7. Export Coach Snapshot
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 10) {
+                                Image(systemName: "doc.text.magnifyingglass")
+                                    .font(.title3.weight(.bold))
+                                    .foregroundStyle(BrillyPalette.brillyTeal)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Export Coach Snapshot")
+                                        .font(.headline)
+                                        .foregroundStyle(BrillyPalette.inkPrimary)
+                                    Text("Compact diagnostic JSON (openings, impulse %, endgame conversion, critical FENs & FSRS leeches) plus AI Prompt & Plain Text.")
+                                        .font(.caption)
+                                        .foregroundStyle(BrillyPalette.inkSecondary)
+                                }
+                            }
+
+                            HStack(spacing: 8) {
+                                Button {
+                                    let input = store.makeStatsExportInput()
+                                    let anonymize = store.effectiveCreatorNameMask != .off
+                                    quickCopyResetTask?.cancel()
+                                    quickCopyResetTask = Task {
+                                        let json = await Task.detached(priority: .userInitiated) {
+                                            StatsExportService.generate(
+                                                input: input,
+                                                options: StatsExportOptions(
+                                                    format: .structuredJSON,
+                                                    minifyJSON: false,
+                                                    anonymizeNames: anonymize
+                                                )
+                                            )
+                                        }.value
+                                        guard !Task.isCancelled else { return }
+                                        await MainActor.run {
+                                            #if canImport(UIKit)
+                                            UIPasteboard.general.string = json
+                                            #endif
+                                            store.triggerHaptic(.success)
+                                            withAnimation(.snappy(duration: 0.2)) { quickCopiedStats = true }
+                                        }
+                                        try? await Task.sleep(for: .seconds(2))
+                                        guard !Task.isCancelled else { return }
+                                        await MainActor.run {
+                                            withAnimation(.easeOut(duration: 0.2)) { quickCopiedStats = false }
+                                        }
+                                    }
+                                } label: {
+                                    Label(quickCopiedStats ? "Copied JSON!" : "Copy Coach JSON", systemImage: quickCopiedStats ? "checkmark.circle.fill" : "doc.on.doc.fill")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(BrillyPalette.voidBg)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 10)
+                                        .background(Capsule().fill(quickCopiedStats ? Color(hex: 0x22C55E) : BrillyPalette.brillyTeal))
+                                        .contentShape(Capsule())
+                                }
+                                .buttonStyle(BrillyPressScaleStyle())
+
+                                Button {
+                                    showingStatsExport = true
+                                    store.triggerHaptic(.move)
+                                } label: {
+                                    Label("Share & Formats", systemImage: "square.and.arrow.up")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(BrillyPalette.inkPrimary)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 10)
+                                        .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.warpPurple)
+                                        .contentShape(Capsule())
+                                }
+                                .buttonStyle(BrillyPressScaleStyle())
+                            }
+                        }
+                        .padding(16)
+                        .brillySurface(store.surfaceStyle, cornerRadius: 20, tint: BrillyPalette.brillyTeal)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -416,6 +520,18 @@ public struct InsightsTabView: View {
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
+        }
+        .sheet(isPresented: $showingStatsExport) {
+            StatsExportSheet(
+                initialFormat: .structuredJSON,
+                anonymizeByDefault: store.effectiveCreatorNameMask != .off
+            )
+            .environment(store)
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+        }
+        .onDisappear {
+            quickCopyResetTask?.cancel()
         }
     }
 

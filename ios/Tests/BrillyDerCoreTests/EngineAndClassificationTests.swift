@@ -636,4 +636,195 @@ struct EngineAndClassificationTests {
         let parsed = try PGNParser.parse(record.pgn)
         #expect(parsed.moves.count == sanHistory.count)
     }
+
+    @Test("StatsExportService builds Coach Snapshot v1.1 JSON, AI Coach Markdown, Plain Text & anonymization")
+    func statsExportFormatsAndAnonymization() throws {
+        let dummyGame = GameRecord(
+            id: "stats-export-1",
+            source: .lichess,
+            createdAt: 1_700_000_000_000,
+            resultString: "1-0",
+            timeControlLabel: "600+5",
+            pgn: "[ECO \"D06\"]\n1. d4 d5 2. c4 *",
+            openingName: "Queen's Gambit",
+            white: PlayerInfo(name: "Lukedunwell", rating: 1317),
+            black: PlayerInfo(name: "RivalPlayer", rating: 1290),
+            userColor: .white
+        )
+        let goodScore = ChessMath.buildEngineScore(cpWhite: 60)
+        let blunderScore = ChessMath.buildEngineScore(cpWhite: -280)
+        let ply1 = AnalyzedPly(
+            ply: 1,
+            moveNumber: 1,
+            color: .white,
+            san: "d4",
+            uci: "d2d4",
+            from: "d2",
+            to: "d4",
+            promotion: nil,
+            captured: nil,
+            beforeFen: ChessBoard.initialFEN,
+            afterFen: "rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq d3 0 1",
+            clockText: "10:00",
+            clockSeconds: 600,
+            timeSpentSeconds: 2,
+            clockTag: nil,
+            bestMoveUci: "d2d4",
+            bestMoveSan: "d4",
+            bestPvSan: ["d4"],
+            topLines: nil,
+            threatMoveUci: nil,
+            threatMoveSan: nil,
+            evalBefore: goodScore,
+            evalAfter: goodScore,
+            secondBestGapWin: 0,
+            secondBestGapPawns: nil,
+            isCriticalMoment: false,
+            isClutchSave: false,
+            deepened: false,
+            winLoss: 0,
+            accuracy: 98,
+            classification: .book,
+            phase: .opening,
+            coaching: CoachingExplanation(headline: "Book move", detail: "", tacticalTag: "Book")
+        )
+        let plyBlunder = AnalyzedPly(
+            ply: 10,
+            moveNumber: 5,
+            color: .white,
+            san: "c5",
+            uci: "c4c5",
+            from: "c4",
+            to: "c5",
+            promotion: nil,
+            captured: nil,
+            beforeFen: "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 2",
+            afterFen: "rnbqkbnr/ppp1pppp/8/2Pp4/3P4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2",
+            clockText: "09:02",
+            clockSeconds: 542,
+            timeSpentSeconds: 2.5,
+            clockTag: "impulse-blunder",
+            bestMoveUci: "b1c3",
+            bestMoveSan: "Nc3",
+            bestPvSan: ["Nc3"],
+            topLines: nil,
+            threatMoveUci: nil,
+            threatMoveSan: nil,
+            evalBefore: goodScore,
+            evalAfter: blunderScore,
+            secondBestGapWin: 20,
+            secondBestGapPawns: 2.0,
+            isCriticalMoment: true,
+            isClutchSave: false,
+            deepened: false,
+            winLoss: 34.0,
+            accuracy: 22.0,
+            classification: .blunder,
+            phase: .opening,
+            coaching: CoachingExplanation(headline: "Blunder", detail: "", tacticalTag: "Hanging Piece")
+        )
+        let ag = AnalyzedGame(
+            id: dummyGame.id,
+            analyzedAt: 1_700_000_000_000,
+            depth: 10,
+            classificationVersion: MoveClassifier.classificationVersion,
+            game: dummyGame,
+            initialEval: goodScore,
+            plies: [ply1, plyBlunder],
+            whiteSummary: PlayerAnalysisSummary(accuracy: 81.9, estimatedElo: 1640, counts: ["book": 1, "blunder": 1], avgWinLoss: 17),
+            blackSummary: PlayerAnalysisSummary(accuracy: 80.0, estimatedElo: 1300, counts: [:], avgWinLoss: 4),
+            openingLineDetected: "Queen's Gambit"
+        )
+        let snap = InsightsSnapshot(
+            analyzedCount: 1,
+            avgAccuracy: 81.9,
+            wins: 1,
+            draws: 0,
+            losses: 0,
+            openingAccuracy: 88.0,
+            middlegameAccuracy: 82.0,
+            endgameAccuracy: 79.0,
+            totalBrilliants: 1,
+            totalBlunders: 1,
+            topOpenings: [(name: "Queen's Gambit", games: 1, winRate: 100, avgAccuracy: 81.9)],
+            currentRatings: [(speed: "rapid", rating: 1317)],
+            avgPerformanceElo: 1640
+        )
+        let adv = AdvancedInsightsService.buildReport(analyzedGames: [ag], handles: ["Lukedunwell"])
+        let leechCard = FsrsOpeningCard(
+            cardId: "card-1",
+            courseId: "course-qg",
+            lineId: "line-main",
+            side: .white,
+            fen: "rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 2",
+            ply: 3,
+            moveSequence: ["d4", "d5", "c4"],
+            expectedSan: "Nc3",
+            expectedUci: "b1c3",
+            fsrsState: FsrsCardState(due: "2026-01-01T00:00:00Z", stability: 1.2, difficulty: 7.0, scheduled_days: 1, learning_steps: 0, reps: 5, lapses: 4, state: 3, last_review: nil),
+            dueAt: 1_000_000,
+            attempts: 6,
+            firstTryHits: 2,
+            avgResponseMs: 3200,
+            source: "course",
+            unlocked: true
+        )
+        let input = StatsExportInput(
+            analyzedGames: [ag],
+            snapshot: snap,
+            advanced: adv,
+            mistakeDeck: [],
+            blownLeads: [],
+            vault: VaultCollection(brilliants: [], clutchSaves: [], traps: [], cleanSweeps: []),
+            courses: [],
+            fsrsCards: [leechCard],
+            handles: ["Lukedunwell"],
+            primaryPlatform: .lichess,
+            dailyStreakDays: 14
+        )
+
+        // 1. Structured Coach Snapshot v1.1 JSON (pretty + decoded Codable verification)
+        let jsonPretty = StatsExportService.generate(input: input, options: StatsExportOptions(format: .structuredJSON, minifyJSON: false, anonymizeNames: false))
+        let payload = try JSONDecoder().decode(CoachSnapshotPayload.self, from: Data(jsonPretty.utf8))
+        #expect(payload.export_version == "1.1")
+        #expect(payload.player.username == "Lukedunwell")
+        #expect(payload.player.platform == "lichess")
+        #expect(payload.player.primary_tc == "600+5")
+        #expect(payload.player.total_analyzed_games == 1)
+        #expect(payload.trends_last_30.record.w == 1)
+        #expect(payload.openings.first?.eco == "D06")
+        #expect(payload.openings.first?.common_mistake?.played == "c5")
+        #expect(payload.openings.first?.common_mistake?.best == "Nc3")
+        #expect(payload.error_summary.by_severity["blunder"]?.count == 1)
+        #expect(payload.critical_mistakes?.count == 1)
+        #expect(payload.critical_mistakes?.first?.clock_left_sec == 542)
+        #expect(payload.critical_mistakes?.first?.time_spent_sec == 2.5)
+        #expect(payload.fsrs?.total_cards == 1)
+        #expect(payload.fsrs?.due_now == 1)
+        #expect(payload.fsrs?.leeches.first?.lapses == 4)
+
+        // 2. Minified JSON + Anonymization
+        let jsonMinAnon = StatsExportService.generate(input: input, options: StatsExportOptions(format: .structuredJSON, minifyJSON: true, anonymizeNames: true))
+        #expect(jsonMinAnon.count < jsonPretty.count)
+        #expect(!jsonMinAnon.contains("Lukedunwell"))
+        let anonPayload = try JSONDecoder().decode(CoachSnapshotPayload.self, from: Data(jsonMinAnon.utf8))
+        #expect(anonPayload.player.username == "Player")
+
+        // 3. AI Coach Markdown Prompt & Plain Text Report
+        let aiPrompt = StatsExportService.generate(input: input, options: StatsExportOptions(format: .llmCoachPrompt, anonymizeNames: false))
+        #expect(aiPrompt.contains("Act as a FIDE Grandmaster"))
+        #expect(aiPrompt.contains("Lukedunwell"))
+        #expect(aiPrompt.contains("Queen's Gambit"))
+        #expect(StatsExportService.estimatedTokenCount(for: aiPrompt) > 50)
+
+        let plainAnon = StatsExportService.generate(input: input, options: StatsExportOptions(format: .plainText, anonymizeNames: true))
+        #expect(plainAnon.contains("BRILLYDER COACH SNAPSHOT"))
+        #expect(!plainAnon.contains("Lukedunwell"))
+        #expect(plainAnon.contains("Player"))
+
+        // 4. Suggested export filenames
+        let jsonFilename = StatsExportService.suggestedFilename(for: .structuredJSON)
+        #expect(jsonFilename.hasPrefix("brillyder-coach-snapshot-"))
+        #expect(jsonFilename.hasSuffix(".json"))
+    }
 }

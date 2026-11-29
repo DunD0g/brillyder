@@ -40,6 +40,9 @@ public struct CockpitSettingsSheet: View {
     @State private var accountStatusMessage: String? = nil
     @State private var showingTermsSheet = false
     @State private var showingLicensesSheet = false
+    @State private var showingStatsExport = false
+    @State private var copiedCoachJSON = false
+    @State private var coachCopyResetTask: Task<Void, Never>? = nil
     @State private var previewMoveTick: Int = 0
     @State private var editingLichessHandle = false
     @State private var editingChessComHandle = false
@@ -112,6 +115,16 @@ public struct CockpitSettingsSheet: View {
             }
             .sheet(isPresented: $showingLicensesSheet) {
                 BrillyLicensesSheet(surfaceStyle: store.surfaceStyle)
+            }
+            .sheet(isPresented: $showingStatsExport) {
+                StatsExportSheet(
+                    initialFormat: .structuredJSON,
+                    anonymizeByDefault: store.effectiveCreatorNameMask != .off
+                )
+                .environment(store)
+            }
+            .onDisappear {
+                coachCopyResetTask?.cancel()
             }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(store.copy(cosmic: "Cockpit Settings", classic: "Settings"))
@@ -1262,6 +1275,90 @@ public struct CockpitSettingsSheet: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(backupError ? BrillyPalette.blunderRose : BrillyPalette.brillyTeal)
             }
+
+            Divider().overlay(Color.white.opacity(0.08))
+
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    Image(systemName: "doc.text.magnifyingglass")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(BrillyPalette.brillyTeal)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text("Export Coach Snapshot")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(BrillyPalette.inkPrimary)
+                        Text("Compact diagnostic JSON (trends, openings, impulse %, endgame conversion, critical FENs & FSRS leeches) + AI Prompt / Plain Text.")
+                            .font(.caption2)
+                            .foregroundStyle(BrillyPalette.inkSecondary)
+                            .multilineTextAlignment(.leading)
+                    }
+                }
+
+                HStack(spacing: 8) {
+                    Button {
+                        let input = store.makeStatsExportInput()
+                        let anonymize = store.effectiveCreatorNameMask != .off
+                        coachCopyResetTask?.cancel()
+                        coachCopyResetTask = Task {
+                            let json = await Task.detached(priority: .userInitiated) {
+                                StatsExportService.generate(
+                                    input: input,
+                                    options: StatsExportOptions(
+                                        format: .structuredJSON,
+                                        minifyJSON: false,
+                                        anonymizeNames: anonymize
+                                    )
+                                )
+                            }.value
+                            guard !Task.isCancelled else { return }
+                            await MainActor.run {
+                                #if canImport(UIKit)
+                                UIPasteboard.general.string = json
+                                #endif
+                                store.triggerHaptic(.success)
+                                withAnimation(.snappy(duration: 0.2)) { copiedCoachJSON = true }
+                            }
+                            try? await Task.sleep(for: .seconds(2))
+                            guard !Task.isCancelled else { return }
+                            await MainActor.run {
+                                withAnimation(.easeOut(duration: 0.2)) { copiedCoachJSON = false }
+                            }
+                        }
+                    } label: {
+                        Label(copiedCoachJSON ? "Copied!" : "Copy Coach JSON", systemImage: copiedCoachJSON ? "checkmark.circle.fill" : "doc.on.doc.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(BrillyPalette.voidBg)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 9)
+                            .background(Capsule().fill(copiedCoachJSON ? Color(hex: 0x22C55E) : BrillyPalette.brillyTeal))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(BrillyPressScaleStyle())
+
+                    Button {
+                        showingStatsExport = true
+                        store.triggerHaptic(.move)
+                    } label: {
+                        Label("Share / Studio", systemImage: "square.and.arrow.up")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(BrillyPalette.inkPrimary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 9)
+                            .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.warpPurple)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(BrillyPressScaleStyle())
+                }
+            }
+            .padding(10)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(BrillyPalette.brillyTeal.opacity(0.08))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(BrillyPalette.brillyTeal.opacity(0.24), lineWidth: 1)
+                    )
+            )
         }
         .padding(16)
         .brillySurface(store.surfaceStyle, cornerRadius: 20)

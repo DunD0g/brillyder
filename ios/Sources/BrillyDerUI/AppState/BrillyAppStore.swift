@@ -1031,6 +1031,37 @@ public final class BrillyAppStore {
         try LocalVaultStore.exportBackupJSON(from: currentSnapshot())
     }
 
+    /// Builds a `Sendable` snapshot of all on-device BrillyDer telemetry so export formatting
+    /// can run off the main thread without blocking the UI.
+    public func makeStatsExportInput() -> StatsExportInput {
+        StatsExportInput(
+            analyzedGames: analyzedGames,
+            snapshot: insights,
+            advanced: advancedInsights,
+            mistakeDeck: mistakeDeck,
+            blownLeads: blownLeads,
+            vault: vaultCollection,
+            courses: allCourses,
+            fsrsCards: fsrsCards,
+            handles: userHandles,
+            primaryPlatform: syncPlatform,
+            dailyStreakDays: dailyStreakDays,
+            masteredEndgameCount: masteredEndgameIds.count,
+            totalEndgameCount: EndgameLibrary.theoreticalDrills.count + userEndgameDrills.count,
+            solvedEscapeCount: solvedEscapeIds.count,
+            totalEscapeCount: EscapeLibrary.allPuzzles.count,
+            boardVisionBest: boardVisionBestScore,
+            puzzleRushBlitzBest: puzzleRushBlitzBest,
+            puzzleRushSurvivalBest: puzzleRushSurvivalBest
+        )
+    }
+
+    /// Generates a comprehensive Coach Snapshot (diagnostic JSON, AI Coach Markdown prompt, or Plain Text)
+    /// from all on-device BrillyDer telemetry.
+    public func buildStatsExport(options: StatsExportOptions = StatsExportOptions()) -> String {
+        StatsExportService.generate(input: makeStatsExportInput(), options: options)
+    }
+
     public func importBackupData(_ data: Data) throws -> BackupImportSummary {
         let (merged, summary) = try LocalVaultStore.mergeBackupJSONWithSummary(data, into: currentSnapshot())
         self.analyzedGames = merged.analyzedGames.map { GameAnalyzer.reclassifyIfOutdated($0) }
