@@ -83,9 +83,9 @@ public struct BrillyDerRootView: View {
                 .transition(.opacity.combined(with: .scale(scale: 1.03)))
                 .zIndex(99)
                 .task {
-                    let holdMs = reduceMotion ? 450 : 2500
+                    let holdMs = reduceMotion ? 500 : 3700
                     try? await Task.sleep(for: .milliseconds(holdMs))
-                    withAnimation(.easeOut(duration: 0.34)) {
+                    withAnimation(.easeOut(duration: 0.38)) {
                         store.dismissLaunchOverlay()
                     }
                 }
@@ -257,18 +257,16 @@ public struct BrillyDerRootView: View {
         #if os(iOS)
         ToolbarItem(placement: .topBarLeading) {
             Button {
-                let alreadyOnTrainDaily = store.selectedTab == .train && store.selectedTrainMode == .daily
                 withAnimation(.snappy) {
                     store.selectedTab = .train
                     store.selectedTrainMode = .daily
                 }
+                store.logoMorphTrigger &+= 1
                 withAnimation(.spring(response: 0.26, dampingFraction: 0.55)) {
                     logoTapPop = true
                 }
                 Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(alreadyOnTrainDaily ? 20 : 180))
-                    store.logoMorphTrigger &+= 1
-                    try? await Task.sleep(for: .milliseconds(220))
+                    try? await Task.sleep(for: .milliseconds(260))
                     withAnimation(.spring(response: 0.30, dampingFraction: 0.78)) {
                         logoTapPop = false
                     }
@@ -404,6 +402,21 @@ private struct BrillyLaunchTransitionOverlay: View {
                     showOriginCaption: true,
                     interactiveReplay: false
                 )
+
+                (
+                    Text("The place where ")
+                        .foregroundStyle(BrillyPalette.inkSecondary)
+                    + Text("blunders")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(BrillyPalette.blunderRose.opacity(0.92))
+                    + Text(" become ")
+                        .foregroundStyle(BrillyPalette.inkSecondary)
+                    + Text("brilliants")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(BrillyPalette.brillyTeal)
+                )
+                .font(.subheadline.weight(.medium))
+                .multilineTextAlignment(.center)
 
                 HStack(spacing: 8) {
                     if statusText == "Ready" {

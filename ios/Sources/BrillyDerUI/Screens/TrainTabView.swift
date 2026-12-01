@@ -20,11 +20,11 @@ public struct TrainTabView: View {
 
             ScrollView {
                 VStack(spacing: 12) {
-                    // Hero Dual-Tone Brilly / Der Brand Header (tap wordmark or !! / ?? pill to replay Brilliant + Blunder morph!)
-                    HStack(alignment: .bottom, spacing: 10) {
+                    // Hero Dual-Tone Brilly / Der Brand Header (tap wordmark, top-left logo, or !! / ?? pill to replay Brilliant + Blunder morph!)
+                    HStack(alignment: .bottom, spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             BrillyOriginMorphWordmark(
-                                fontSize: 33,
+                                fontSize: 32,
                                 showOriginCaption: false,
                                 interactiveReplay: true,
                                 startMerged: true,
@@ -33,14 +33,24 @@ public struct TrainTabView: View {
                             ) {
                                 store.triggerHaptic(.move)
                             }
-                            Text(store.copy(
-                                cosmic: "Cosmic chess engine & opening coach",
-                                classic: "On-device chess engine & coach"
-                            ))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            (
+                                Text("The place where ")
+                                    .foregroundStyle(BrillyPalette.inkSecondary)
+                                + Text("blunders")
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(BrillyPalette.blunderRose.opacity(0.92))
+                                + Text(" become ")
+                                    .foregroundStyle(BrillyPalette.inkSecondary)
+                                + Text("brilliants")
+                                    .fontWeight(.semibold)
+                                    .foregroundStyle(BrillyPalette.brillyTeal)
+                            )
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(BrillyPalette.inkSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
                         }
-                        Spacer(minLength: 8)
+                        .layoutPriority(1)
                         Button {
                             store.logoMorphTrigger &+= 1
                             store.triggerHaptic(.move)

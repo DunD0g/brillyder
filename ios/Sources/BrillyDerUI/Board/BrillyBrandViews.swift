@@ -223,6 +223,7 @@ public struct BrillyOriginMorphWordmark: View {
     @State private var sparkExpanded: Bool = false
     @State private var sparkOpacity: Double = 0
     @State private var sequenceTask: Task<Void, Never>? = nil
+    @State private var lastPlayedTrigger: Int = 0
 
     public init(
         fontSize: CGFloat = 32,
@@ -272,6 +273,48 @@ public struct BrillyOriginMorphWordmark: View {
     }
 
     public var body: some View {
+        Group {
+            if interactiveReplay {
+                Button {
+                    guard !reduceMotion else { return }
+                    onReplay?()
+                    runMorphSequence()
+                } label: {
+                    morphContent
+                }
+                .buttonStyle(.plain)
+            } else {
+                morphContent
+            }
+        }
+        .onChange(of: replayTrigger) { _, newValue in
+            guard newValue > lastPlayedTrigger, !reduceMotion else { return }
+            lastPlayedTrigger = newValue
+            runMorphSequence()
+        }
+        .onAppear {
+            if reduceMotion {
+                phase = .merged
+                lastPlayedTrigger = replayTrigger
+            } else if replayTrigger > lastPlayedTrigger {
+                lastPlayedTrigger = replayTrigger
+                runMorphSequence()
+            } else if startMerged {
+                phase = .merged
+            } else {
+                runMorphSequence()
+            }
+        }
+        .onDisappear {
+            sequenceTask?.cancel()
+            sequenceTask = nil
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("BrillyDer — Brilliant plus Blunder")
+        .accessibilityHint(interactiveReplay ? "Double tap to replay logo animation" : "")
+    }
+
+    private var morphContent: some View {
         VStack(alignment: alignment, spacing: 6) {
             ZStack(alignment: alignment == .leading ? .leading : .center) {
                 // Collision spark burst when Brilliant + Blunder snap into Brilly/Der
@@ -417,33 +460,10 @@ public struct BrillyOriginMorphWordmark: View {
                 )
                 .opacity(phase == .merged ? 1 : 0)
                 .scaleEffect(phase == .merged ? 1 : 0.9)
-                .animation(.snappy(duration: 0.3), value: phase)
+                .animation(.snappy(duration: 0.35), value: phase)
             }
         }
         .contentShape(Rectangle())
-        .onTapGesture {
-            guard interactiveReplay, !reduceMotion else { return }
-            onReplay?()
-            runMorphSequence()
-        }
-        .onChange(of: replayTrigger) { _, newValue in
-            guard newValue > 0, !reduceMotion else { return }
-            runMorphSequence()
-        }
-        .onAppear {
-            if reduceMotion || startMerged {
-                phase = .merged
-            } else {
-                runMorphSequence()
-            }
-        }
-        .onDisappear {
-            sequenceTask?.cancel()
-            sequenceTask = nil
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("BrillyDer — Brilliant plus Blunder")
-        .accessibilityHint(interactiveReplay ? "Double tap to replay logo animation" : "")
     }
 
     private func runMorphSequence() {
@@ -454,28 +474,28 @@ public struct BrillyOriginMorphWordmark: View {
 
         sequenceTask = Task { @MainActor in
             // 1. Slide in "!! Brilliant  +  Blunder ??" cleanly
-            try? await Task.sleep(for: .milliseconds(80))
+            try? await Task.sleep(for: .milliseconds(140))
             guard !Task.isCancelled else { return }
-            withAnimation(.spring(response: 0.46, dampingFraction: 0.82)) {
+            withAnimation(.spring(response: 0.50, dampingFraction: 0.82)) {
                 phase = .split
             }
 
-            // 2. Hold briefly so the reader clearly sees "Brilliant" + "Blunder", then dim "iant" & "Blun"
-            try? await Task.sleep(for: .milliseconds(960))
+            // 2. Hold so the reader comfortably sees "Brilliant !!" + "Blunder ??"
+            try? await Task.sleep(for: .milliseconds(1250))
             guard !Task.isCancelled else { return }
-            withAnimation(.easeInOut(duration: 0.44)) {
+            withAnimation(.easeInOut(duration: 0.50)) {
                 phase = .highlight
             }
 
             // 3. Snap "Brill" + "y" + "/" + "Der" together with a luminous dual-tone spark pulse
-            try? await Task.sleep(for: .milliseconds(560))
+            try? await Task.sleep(for: .milliseconds(680))
             guard !Task.isCancelled else { return }
             sparkExpanded = false
-            sparkOpacity = 0.88
-            withAnimation(.spring(response: 0.48, dampingFraction: 0.72)) {
+            sparkOpacity = 0.90
+            withAnimation(.spring(response: 0.52, dampingFraction: 0.72)) {
                 phase = .merged
             }
-            withAnimation(.easeOut(duration: 0.52)) {
+            withAnimation(.easeOut(duration: 0.58)) {
                 sparkExpanded = true
                 sparkOpacity = 0
             }
