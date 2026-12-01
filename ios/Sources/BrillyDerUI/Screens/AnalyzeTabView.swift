@@ -1092,8 +1092,9 @@ public struct AnalyzeTabView: View {
                             retrySolvedBoard = solved
                             retrySolvedLastMove = (move.from, move.to)
                         }
-                        retryFeedback = "Nailed it! \(ap.bestMoveSan) was the best move."
+                        retryFeedback = "Nailed it! \(ap.bestMoveSan) was the best move — cleared from Mistake Deck ✓"
                         retryMode = false
+                        store.markMistakeSolved(gameId: ag.id, ply: ap.ply)
                         store.triggerHaptic(.success)
                     } else {
                         let playedSan = board.san(for: move) ?? move.uci
@@ -2327,7 +2328,8 @@ private struct GuidedMistakeReviewSheet: View {
             nailedCount += 1
             let saved = max(50, abs(ap.evalBefore.cpWhite - ap.evalAfter.cpWhite))
             totalEvalSavedCp += min(saved, 600)
-            feedback = "Nailed it! \(ap.bestMoveSan) was the top engine move."
+            feedback = "Nailed it! \(ap.bestMoveSan) was the top engine move — cleared from Mistake Deck ✓"
+            store.markMistakeSolved(gameId: ag.id, ply: ap.ply)
             store.recordTrainingActivity()
             store.triggerHaptic(.success)
         } else {

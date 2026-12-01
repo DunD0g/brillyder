@@ -418,6 +418,12 @@ public final class BrillyAppStore {
             UserDefaults.standard.set(Array(solvedEscapeIds).sorted(), forKey: "brilly_solved_escape_ids")
         }
     }
+    public var solvedMistakeIds: Set<String> {
+        didSet {
+            UserDefaults.standard.set(Array(solvedMistakeIds).sorted(), forKey: "brilly_solved_mistake_ids")
+            derivedCacheKeyVersion &+= 1
+        }
+    }
     public var convertedAdvantageIds: Set<String> = []
     public var boardVisionBestScore: Int = 0
     public var puzzleRushBlitzBest: Int = 0
@@ -448,6 +454,7 @@ public final class BrillyAppStore {
 
     // MARK: - Memoization Cache (avoids redundant O(N * plies) recomputations on 120Hz SwiftUI passes)
     @ObservationIgnored private var derivedCacheKeyVersion: Int = 0
+    @ObservationIgnored private var cachedAllMistakes: (key: Int, value: [MistakePuzzle])? = nil
     @ObservationIgnored private var cachedMistakeDeck: (key: Int, value: [MistakePuzzle])? = nil
     @ObservationIgnored private var cachedInsights: (key: Int, value: InsightsSnapshot)? = nil
     @ObservationIgnored private var cachedAdvancedInsights: (key: Int, value: AdvancedInsightsReport)? = nil
@@ -490,12 +497,25 @@ public final class BrillyAppStore {
         return recentGames.filter { !doneIds.contains($0.id) }
     }
 
+    /// All extracted mistake puzzles across analyzed games (used by frozen Woodpecker cycles to resolve IDs).
+    public var allMistakePuzzles: [MistakePuzzle] {
+        _ = analyzedGames.count
+        let handles = userHandles
+        if let hit = cachedAllMistakes, hit.key == derivedCacheKeyVersion { return hit.value }
+        let value = GameAnalyzer.extractMistakePuzzles(from: analyzedGames, handles: handles)
+        cachedAllMistakes = (derivedCacheKeyVersion, value)
+        return value
+    }
+
+    /// Active unsolved mistake puzzles — automatically excludes any mistake already solved in Mistake Deck,
+    /// Daily Practice (FSRS), Gravity Check, Analyze Retry, or Guided Mistake Review.
     public var mistakeDeck: [MistakePuzzle] {
         // Touch observable dependencies for SwiftUI invalidation
         _ = analyzedGames.count
-        let handles = userHandles
+        _ = solvedMistakeIds.count
         if let hit = cachedMistakeDeck, hit.key == derivedCacheKeyVersion { return hit.value }
-        let value = GameAnalyzer.extractMistakePuzzles(from: analyzedGames, handles: handles)
+        let solved = solvedMistakeIds
+        let value = allMistakePuzzles.filter { !solved.contains($0.id) }
         cachedMistakeDeck = (derivedCacheKeyVersion, value)
         return value
     }
@@ -663,6 +683,8 @@ public final class BrillyAppStore {
         self.dailyOpeningCourseIds = Set(savedIds)
         let savedEscapeIds = defaults.stringArray(forKey: "brilly_solved_escape_ids") ?? []
         self.solvedEscapeIds = Set(savedEscapeIds)
+        let savedMistakeIds = defaults.stringArray(forKey: "brilly_solved_mistake_ids") ?? []
+        self.solvedMistakeIds = Set(savedMistakeIds)
         self.isLichessHandleLocked = defaults.bool(forKey: "brilly_lichess_handle_locked")
         self.isChessComHandleLocked = defaults.bool(forKey: "brilly_chesscom_handle_locked")
 
@@ -2636,6 +2658,19 @@ public final class BrillyAppStore {
         recordTrainingActivity()
         triggerHaptic(.success)
         persistToDisk()
+    }
+
+    /// Permanently clears a solved/fixed mistake from the active Mistake Deck across all surfaces.
+    public func markMistakeSolved(id: String) {
+        guard !id.isEmpty else { return }
+        if solvedMistakeIds.insert(id).inserted {
+            derivedCacheKeyVersion &+= 1
+        }
+    }
+
+    /// Convenience helper when fixing a mistake from Analyze Retry or Guided Mistake Review.
+    public func markMistakeSolved(gameId: String, ply: Int) {
+        markMistakeSolved(id: "\(gameId)::ply::\(ply)")
     }
 
     public func markAdvantageConverted(_ id: String) {

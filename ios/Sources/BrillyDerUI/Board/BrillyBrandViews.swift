@@ -197,9 +197,9 @@ public struct BrillyWordmarkView: View {
     }
 }
 
-/// Animated brand origin wordmark that visibly mashes **`Brilliant (!!)`** and **`Blunder (??)`**
-/// together into **`Brilly/Der`**, so first-time players instantly decode the name.
-/// Respects Reduce Motion and supports tap-to-replay.
+/// Animated brand origin wordmark that physically mashes **`!! Brilliant + Blunder ??`**
+/// together into **`Brilly/Der`** by dimming and collapsing `iant` and `Blun` out of the middle.
+/// Works smoothly across launch screen, Setup, and Train header (with tap-to-replay and Reduce Motion crossfade).
 public struct BrillyOriginMorphWordmark: View {
     public let fontSize: CGFloat
     public let showOriginCaption: Bool
@@ -210,10 +210,8 @@ public struct BrillyOriginMorphWordmark: View {
     public let onReplay: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var morphNS
 
     private enum MorphPhase: Equatable {
-        case enter
         case split
         case highlight
         case merged
@@ -241,7 +239,7 @@ public struct BrillyOriginMorphWordmark: View {
         self.alignment = alignment
         self.replayTrigger = replayTrigger
         self.onReplay = onReplay
-        _phase = State(initialValue: startMerged ? .merged : .enter)
+        _phase = State(initialValue: startMerged ? .merged : .split)
     }
 
     private var tealGradient: LinearGradient {
@@ -264,7 +262,7 @@ public struct BrillyOriginMorphWordmark: View {
         LinearGradient(
             colors: [
                 Color(hex: 0x67E8F9).opacity(0.92),
-                Color.white.opacity(0.80),
+                Color.white.opacity(0.82),
                 Color(hex: 0xFDA4AF).opacity(0.92),
             ],
             startPoint: .top,
@@ -276,7 +274,6 @@ public struct BrillyOriginMorphWordmark: View {
         Group {
             if interactiveReplay {
                 Button {
-                    guard !reduceMotion else { return }
                     onReplay?()
                     runMorphSequence()
                 } label: {
@@ -288,15 +285,12 @@ public struct BrillyOriginMorphWordmark: View {
             }
         }
         .onChange(of: replayTrigger) { _, newValue in
-            guard newValue > lastPlayedTrigger, !reduceMotion else { return }
+            guard newValue > lastPlayedTrigger else { return }
             lastPlayedTrigger = newValue
             runMorphSequence()
         }
         .onAppear {
-            if reduceMotion {
-                phase = .merged
-                lastPlayedTrigger = replayTrigger
-            } else if replayTrigger > lastPlayedTrigger {
+            if replayTrigger > lastPlayedTrigger {
                 lastPlayedTrigger = replayTrigger
                 runMorphSequence()
             } else if startMerged {
@@ -315,9 +309,13 @@ public struct BrillyOriginMorphWordmark: View {
     }
 
     private var morphContent: some View {
-        VStack(alignment: alignment, spacing: 6) {
+        let isMerged = phase == .merged
+        let isHighlight = phase == .highlight
+        let activeSize: CGFloat = isMerged ? fontSize : fontSize * 0.80
+
+        return VStack(alignment: alignment, spacing: 6) {
             ZStack(alignment: alignment == .leading ? .leading : .center) {
-                // Collision spark burst when Brilliant + Blunder snap into Brilly/Der
+                // Luminous dual-tone collision spark ring when Brilliant + Blunder mash into Brilly/Der
                 Circle()
                     .strokeBorder(
                         AngularGradient(
@@ -331,104 +329,95 @@ public struct BrillyOriginMorphWordmark: View {
                         ),
                         lineWidth: sparkExpanded ? 1.5 : 3.5
                     )
-                    .frame(width: sparkExpanded ? 88 : 18, height: sparkExpanded ? 88 : 18)
+                    .frame(width: sparkExpanded ? 92 : 18, height: sparkExpanded ? 92 : 18)
                     .opacity(sparkOpacity)
                     .blur(radius: sparkExpanded ? 2.5 : 0.5)
                     .allowsHitTesting(false)
 
-                if phase != .merged {
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        HStack(alignment: .firstTextBaseline, spacing: 0) {
-                            Text("!!")
-                                .font(.system(size: fontSize * 0.44, weight: .black, design: .rounded))
-                                .foregroundStyle(Color(hex: 0x22D3EE))
-                                .padding(.trailing, 3)
-                                .offset(y: -fontSize * 0.14)
-                                .opacity(phase == .enter ? 0 : 1)
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    // Leading "!!" badge (collapses smoothly on merge)
+                    Text("!!")
+                        .font(.system(size: activeSize * 0.56, weight: .black, design: .rounded))
+                        .foregroundStyle(Color(hex: 0x22D3EE))
+                        .padding(.trailing, isMerged ? 0 : 4)
+                        .offset(y: -activeSize * 0.14)
+                        .opacity(isMerged ? 0 : 1)
+                        .frame(maxWidth: isMerged ? 0 : nil)
+                        .clipped()
 
-                            Text("Brill")
-                                .font(.system(size: fontSize * 0.84, weight: .black, design: .rounded))
-                                .tracking(-0.3)
-                                .foregroundStyle(tealGradient)
-                                .matchedGeometryEffect(id: "brillCore", in: morphNS, properties: .position)
+                    // Keeper: "Brill"
+                    Text("Brill")
+                        .font(.system(size: activeSize, weight: .black, design: .rounded))
+                        .tracking(-0.3)
+                        .foregroundStyle(tealGradient)
 
-                            Text("iant")
-                                .font(.system(size: fontSize * 0.84, weight: .black, design: .rounded))
-                                .tracking(-0.3)
-                                .foregroundStyle(tealGradient)
-                                .opacity(phase == .highlight ? 0.16 : 0.92)
-                                .blur(radius: phase == .highlight ? 1.6 : 0)
-                                .scaleEffect(phase == .highlight ? 0.90 : 1.0, anchor: .leading)
-                        }
-                        .offset(x: phase == .enter ? -18 : 0)
-                        .opacity(phase == .enter ? 0 : 1)
+                    // Collapsing: "iant"
+                    Text("iant")
+                        .font(.system(size: activeSize, weight: .black, design: .rounded))
+                        .tracking(-0.3)
+                        .foregroundStyle(tealGradient)
+                        .opacity(isMerged ? 0 : (isHighlight ? 0.18 : 0.92))
+                        .scaleEffect(isHighlight ? 0.92 : 1.0, anchor: .leading)
+                        .frame(maxWidth: isMerged ? 0 : nil)
+                        .clipped()
 
+                    // Emerging: "y"
+                    Text("y")
+                        .font(.system(size: activeSize, weight: .black, design: .rounded))
+                        .tracking(-0.3)
+                        .foregroundStyle(tealGradient)
+                        .opacity(isMerged ? 1 : 0)
+                        .scaleEffect(isMerged ? 1.0 : 0.35)
+                        .frame(maxWidth: isMerged ? nil : 0)
+                        .clipped()
+
+                    // Center connector: " + " morphing into glowing "/"
+                    ZStack {
                         Text("+")
-                            .font(.system(size: fontSize * 0.58, weight: .bold, design: .rounded))
-                            .foregroundStyle(BrillyPalette.inkSecondary.opacity(phase == .highlight ? 0.28 : 0.80))
-                            .scaleEffect(phase == .highlight ? 0.8 : 1.0)
-                            .opacity(phase == .enter ? 0 : 1)
-
-                        HStack(alignment: .firstTextBaseline, spacing: 0) {
-                            Text("Blun")
-                                .font(.system(size: fontSize * 0.84, weight: .black, design: .rounded))
-                                .tracking(-0.3)
-                                .foregroundStyle(roseGradient)
-                                .opacity(phase == .highlight ? 0.16 : 0.92)
-                                .blur(radius: phase == .highlight ? 1.6 : 0)
-                                .scaleEffect(phase == .highlight ? 0.90 : 1.0, anchor: .trailing)
-
-                            Text("der")
-                                .font(.system(size: fontSize * 0.84, weight: .black, design: .rounded))
-                                .tracking(-0.3)
-                                .foregroundStyle(roseGradient)
-                                .matchedGeometryEffect(id: "derCore", in: morphNS, properties: .position)
-
-                            Text("??")
-                                .font(.system(size: fontSize * 0.44, weight: .black, design: .rounded))
-                                .foregroundStyle(Color(hex: 0xFB7185))
-                                .padding(.leading, 3)
-                                .offset(y: -fontSize * 0.14)
-                                .opacity(phase == .enter ? 0 : 1)
-                        }
-                        .offset(x: phase == .enter ? 18 : 0)
-                        .opacity(phase == .enter ? 0 : 1)
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.72)
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: max(1, fontSize * 0.04)) {
-                        HStack(alignment: .firstTextBaseline, spacing: 0) {
-                            Text("Brill")
-                                .font(.system(size: fontSize, weight: .black, design: .rounded))
-                                .tracking(-0.3)
-                                .foregroundStyle(tealGradient)
-                                .matchedGeometryEffect(id: "brillCore", in: morphNS, properties: .position)
-                            Text("y")
-                                .font(.system(size: fontSize, weight: .black, design: .rounded))
-                                .tracking(-0.3)
-                                .foregroundStyle(tealGradient)
-                                .transition(.scale(scale: 0.35).combined(with: .opacity))
-                        }
+                            .font(.system(size: activeSize * 0.68, weight: .bold, design: .rounded))
+                            .foregroundStyle(BrillyPalette.inkSecondary.opacity(isHighlight ? 0.32 : 0.85))
+                            .opacity(isMerged ? 0 : 1)
+                            .scaleEffect(isMerged ? 0.3 : 1.0)
 
                         Text("/")
                             .font(.system(size: fontSize * 0.92, weight: .heavy, design: .rounded))
                             .italic()
                             .foregroundStyle(slashGradient)
-                            .padding(.horizontal, max(0.5, fontSize * 0.02))
-                            .transition(.scale(scale: 0.25).combined(with: .opacity))
-
-                        Text("Der")
-                            .font(.system(size: fontSize, weight: .black, design: .rounded))
-                            .tracking(-0.3)
-                            .foregroundStyle(roseGradient)
-                            .matchedGeometryEffect(id: "derCore", in: morphNS, properties: .position)
+                            .opacity(isMerged ? 1 : 0)
+                            .scaleEffect(isMerged ? 1.0 : 0.3)
                     }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
+                    .padding(.horizontal, isMerged ? max(2, fontSize * 0.06) : 5)
+
+                    // Collapsing: "Blun"
+                    Text("Blun")
+                        .font(.system(size: activeSize, weight: .black, design: .rounded))
+                        .tracking(-0.3)
+                        .foregroundStyle(roseGradient)
+                        .opacity(isMerged ? 0 : (isHighlight ? 0.18 : 0.92))
+                        .scaleEffect(isHighlight ? 0.92 : 1.0, anchor: .trailing)
+                        .frame(maxWidth: isMerged ? 0 : nil)
+                        .clipped()
+
+                    // Keeper: "der" -> "Der"
+                    Text(isMerged ? "Der" : "der")
+                        .font(.system(size: activeSize, weight: .black, design: .rounded))
+                        .tracking(-0.3)
+                        .foregroundStyle(roseGradient)
+
+                    // Trailing "??" badge (collapses smoothly on merge)
+                    Text("??")
+                        .font(.system(size: activeSize * 0.56, weight: .black, design: .rounded))
+                        .foregroundStyle(Color(hex: 0xFB7185))
+                        .padding(.leading, isMerged ? 0 : 4)
+                        .offset(y: -activeSize * 0.14)
+                        .opacity(isMerged ? 0 : 1)
+                        .frame(maxWidth: isMerged ? 0 : nil)
+                        .clipped()
                 }
+                .lineLimit(1)
+                .minimumScaleFactor(0.62)
             }
-            .frame(height: fontSize * 1.35)
+            .frame(height: fontSize * 1.32)
 
             if showOriginCaption {
                 HStack(spacing: 6) {
@@ -458,9 +447,9 @@ public struct BrillyOriginMorphWordmark: View {
                             )
                         )
                 )
-                .opacity(phase == .merged ? 1 : 0)
-                .scaleEffect(phase == .merged ? 1 : 0.9)
-                .animation(.snappy(duration: 0.35), value: phase)
+                .opacity(isMerged ? 1 : 0)
+                .scaleEffect(isMerged ? 1 : 0.9)
+                .animation(.easeOut(duration: 0.35), value: phase)
             }
         }
         .contentShape(Rectangle())
@@ -470,34 +459,40 @@ public struct BrillyOriginMorphWordmark: View {
         sequenceTask?.cancel()
         sparkExpanded = false
         sparkOpacity = 0
-        phase = .enter
+
+        let splitAnim: Animation = reduceMotion
+            ? .easeInOut(duration: 0.25)
+            : .spring(response: 0.38, dampingFraction: 0.84)
+        withAnimation(splitAnim) {
+            phase = .split
+        }
 
         sequenceTask = Task { @MainActor in
-            // 1. Slide in "!! Brilliant  +  Blunder ??" cleanly
-            try? await Task.sleep(for: .milliseconds(140))
+            // 1. Hold "!! Brilliant + Blunder ??" clearly so every viewer reads both full words
+            try? await Task.sleep(for: .milliseconds(1550))
             guard !Task.isCancelled else { return }
-            withAnimation(.spring(response: 0.50, dampingFraction: 0.82)) {
-                phase = .split
-            }
-
-            // 2. Hold so the reader comfortably sees "Brilliant !!" + "Blunder ??"
-            try? await Task.sleep(for: .milliseconds(1250))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeInOut(duration: 0.50)) {
+            withAnimation(.easeInOut(duration: 0.55)) {
                 phase = .highlight
             }
 
-            // 3. Snap "Brill" + "y" + "/" + "Der" together with a luminous dual-tone spark pulse
-            try? await Task.sleep(for: .milliseconds(680))
+            // 2. Mash "Brill" + "der" inward as "iant" & "Blun" collapse cleanly out of the middle!
+            try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
-            sparkExpanded = false
-            sparkOpacity = 0.90
-            withAnimation(.spring(response: 0.52, dampingFraction: 0.72)) {
+            if !reduceMotion {
+                sparkExpanded = false
+                sparkOpacity = 0.92
+            }
+            let mergeAnim: Animation = reduceMotion
+                ? .easeInOut(duration: 0.45)
+                : .spring(response: 0.56, dampingFraction: 0.76)
+            withAnimation(mergeAnim) {
                 phase = .merged
             }
-            withAnimation(.easeOut(duration: 0.58)) {
-                sparkExpanded = true
-                sparkOpacity = 0
+            if !reduceMotion {
+                withAnimation(.easeOut(duration: 0.62)) {
+                    sparkExpanded = true
+                    sparkOpacity = 0
+                }
             }
         }
     }

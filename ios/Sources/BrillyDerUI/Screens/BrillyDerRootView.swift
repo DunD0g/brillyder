@@ -76,16 +76,16 @@ public struct BrillyDerRootView: View {
                     statusText: store.launchOverlayStatusText,
                     surfaceStyle: store.surfaceStyle
                 ) {
-                    withAnimation(.easeOut(duration: 0.28)) {
+                    withAnimation(.easeOut(duration: 0.34)) {
                         store.dismissLaunchOverlay()
                     }
                 }
                 .transition(.opacity.combined(with: .scale(scale: 1.03)))
                 .zIndex(99)
                 .task {
-                    let holdMs = reduceMotion ? 500 : 3700
-                    try? await Task.sleep(for: .milliseconds(holdMs))
-                    withAnimation(.easeOut(duration: 0.38)) {
+                    // Hold long enough for the full !! Brilliant + Blunder ?? -> Brilly/Der morph + calm read
+                    try? await Task.sleep(for: .milliseconds(4600))
+                    withAnimation(.easeOut(duration: 0.42)) {
                         store.dismissLaunchOverlay()
                     }
                 }

@@ -21,8 +21,8 @@ public struct TrainTabView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     // Hero Dual-Tone Brilly / Der Brand Header (tap wordmark, top-left logo, or !! / ?? pill to replay Brilliant + Blunder morph!)
-                    HStack(alignment: .bottom, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .center, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 3) {
                             BrillyOriginMorphWordmark(
                                 fontSize: 32,
                                 showOriginCaption: false,
@@ -33,7 +33,6 @@ public struct TrainTabView: View {
                             ) {
                                 store.triggerHaptic(.move)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                             (
                                 Text("The place where ")
                                     .foregroundStyle(BrillyPalette.inkSecondary)
@@ -48,9 +47,9 @@ public struct TrainTabView: View {
                             )
                             .font(.caption.weight(.medium))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.82)
+                            .minimumScaleFactor(0.76)
                         }
-                        .layoutPriority(1)
+                        Spacer(minLength: 6)
                         Button {
                             store.logoMorphTrigger &+= 1
                             store.triggerHaptic(.move)
@@ -66,8 +65,9 @@ public struct TrainTabView: View {
                                     .font(.caption2.weight(.black))
                                     .foregroundStyle(BrillyPalette.blunderRose)
                             }
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
                             .background(
                                 Capsule()
                                     .fill(Color.white.opacity(0.06))
@@ -84,6 +84,8 @@ public struct TrainTabView: View {
                             )
                             .contentShape(Capsule())
                         }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(2)
                         .buttonStyle(BrillyPressScaleStyle())
                         .accessibilityLabel("Replay Brilliant plus Blunder logo animation")
                     }
@@ -626,6 +628,7 @@ private struct DailySessionSheet: View {
         let opponentLastMove: (from: Square, to: Square, san: String)?
         let wrongMoveTraps: [WrongMoveTrap]
         let cardId: String?
+        let mistakeId: String?
     }
 
     @State private var frozenSteps: [DrillStep] = []
@@ -697,7 +700,8 @@ private struct DailySessionSheet: View {
                 previousBadSan: nil,
                 opponentLastMove: oppPrev,
                 wrongMoveTraps: ann?.wrongMoveTraps ?? [],
-                cardId: c.cardId
+                cardId: c.cardId,
+                mistakeId: nil
             ))
         }
 
@@ -730,7 +734,8 @@ private struct DailySessionSheet: View {
                     previousBadSan: p.playedSan,
                     opponentLastMove: oppPrev,
                     wrongMoveTraps: [],
-                    cardId: nil
+                    cardId: nil,
+                    mistakeId: p.id
                 ))
             }
         }
@@ -758,7 +763,8 @@ private struct DailySessionSheet: View {
                     previousBadSan: nil,
                     opponentLastMove: nil,
                     wrongMoveTraps: [],
-                    cardId: nil
+                    cardId: nil,
+                    mistakeId: nil
                 ))
             }
         }
@@ -1016,6 +1022,9 @@ private struct DailySessionSheet: View {
             hintLevel = 0
             solvedBadge = MoveBadgeOverlay(square: move.to, classification: .best)
             store.recordTrainingActivity()
+            if let mistakeId = step.mistakeId {
+                store.markMistakeSolved(id: mistakeId)
+            }
             if !hadMistakeOnCurrent {
                 cleanSolveCount += 1
                 if let cardId = step.cardId {
@@ -1028,12 +1037,16 @@ private struct DailySessionSheet: View {
                         : "Spot on (\(step.expectedSan)) · FSRS rated \(res?.rating.label ?? "Good")!"
                 } else {
                     store.triggerHaptic(.success)
-                    statusMessage = "Spot on! \(step.expectedSan) is the top move."
+                    statusMessage = step.mistakeId != nil
+                        ? "Spot on! \(step.expectedSan) fixes it — cleared from Mistake Deck ✓"
+                        : "Spot on! \(step.expectedSan) is the top move."
                 }
             } else {
                 // Already recorded FSRS lapse on first miss — don't double-grade!
                 store.triggerHaptic(.success)
-                statusMessage = "Got it (\(step.expectedSan))! Scheduled soon for spaced reinforcement."
+                statusMessage = step.mistakeId != nil
+                    ? "Fixed with \(step.expectedSan)! Cleared from Mistake Deck ✓"
+                    : "Got it (\(step.expectedSan))! Scheduled soon for spaced reinforcement."
             }
         } else {
             // Check SAN of attempted move so we can give clear feedback & surface any known wrongMoveTrap!
@@ -1254,6 +1267,10 @@ private struct GravityCheckSheet: View {
 
         if hit {
             score += 1
+            if item.cardId == nil, item.id.hasPrefix("grav_") {
+                let mistakeId = String(item.id.dropFirst("grav_".count))
+                store.markMistakeSolved(id: mistakeId)
+            }
             feedback = "Direct hit: \(item.expectedSan)!"
         } else {
             feedback = "Best was \(item.expectedSan)."

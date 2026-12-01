@@ -16,7 +16,7 @@ public struct WoodpeckerCyclePanel: View {
         guard let cycle = store.woodpeckerCycle,
               cycle.activeIndex < cycle.puzzleIds.count else { return nil }
         let targetId = cycle.puzzleIds[cycle.activeIndex]
-        return store.mistakeDeck.first { $0.id == targetId }
+        return store.allMistakePuzzles.first { $0.id == targetId }
     }
 
     private var uniqueBatchSizes: [Int] {
@@ -520,6 +520,7 @@ public struct MistakeDeckPanel: View {
     @State private var solved = false
     @State private var showHint = false
     @State private var message = ""
+    @State private var displayedPuzzle: MistakePuzzle? = nil
 
     private var availableTags: [String] {
         let tags = Set(store.mistakeDeck.map(\.tacticalTag))
@@ -556,16 +557,23 @@ public struct MistakeDeckPanel: View {
             }
             .brillyHorizontalScrollFade()
 
-            if filtered.isEmpty {
-                Text("No personal mistakes yet — analyze games in the Games tab to fill your deck!")
-                    .font(.subheadline)
-                    .foregroundStyle(BrillyPalette.inkSecondary)
-                    .padding(24)
-                    .frame(maxWidth: .infinity)
-                    .brillySurface(store.surfaceStyle, cornerRadius: 18)
-            } else {
-                let safeIdx = min(index, filtered.count - 1)
-                let p = filtered[safeIdx]
+            if filtered.isEmpty && displayedPuzzle == nil {
+                VStack(spacing: 8) {
+                    Image(systemName: store.solvedMistakeIds.isEmpty ? "tray" : "checkmark.seal.fill")
+                        .font(.title2)
+                        .foregroundStyle(BrillyPalette.brillyTeal)
+                    Text(store.solvedMistakeIds.isEmpty
+                         ? "No personal mistakes yet — analyze games in the Games tab to fill your deck!"
+                         : "All caught up! You've fixed \(store.solvedMistakeIds.count) mistake\(store.solvedMistakeIds.count == 1 ? "" : "s").")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(BrillyPalette.inkSecondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity)
+                .brillySurface(store.surfaceStyle, cornerRadius: 18)
+            } else if let p = (solved ? displayedPuzzle : nil) ?? (filtered.isEmpty ? displayedPuzzle : filtered[min(index, filtered.count - 1)]) {
+                let safeIdx = filtered.isEmpty ? 0 : min(index, filtered.count - 1)
                 let orientation = (try? ChessBoard(fen: p.fen))?.turn ?? p.playerColor
 
                 HStack {
@@ -573,7 +581,12 @@ public struct MistakeDeckPanel: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(BrillyPalette.blunderRose)
                     Spacer()
-                    Text("\(safeIdx + 1) / \(filtered.count)")
+                    if !store.solvedMistakeIds.isEmpty {
+                        Text("\(store.solvedMistakeIds.count) fixed · ")
+                            .font(.caption2.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(BrillyPalette.brillyTeal)
+                    }
+                    Text("\(filtered.isEmpty ? 0 : safeIdx + 1) / \(filtered.count)")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(BrillyPalette.inkSecondary)
                 }
@@ -591,8 +604,10 @@ public struct MistakeDeckPanel: View {
                         if (try? board.apply(move)) != nil {
                             lastMove = (move.from, move.to)
                         }
+                        displayedPuzzle = p
                         solved = true
-                        message = "Spot on! \(p.bestMoveSan) fixes your \(p.playedSan) blunder."
+                        message = "Spot on! \(p.bestMoveSan) fixes your \(p.playedSan) blunder — cleared from deck ✓"
+                        store.markMistakeSolved(id: p.id)
                         store.recordTrainingActivity()
                         store.triggerHaptic(.success)
                     } else {
@@ -637,7 +652,14 @@ public struct MistakeDeckPanel: View {
                     .buttonStyle(BrillyPressScaleStyle())
 
                     Button {
-                        index = (safeIdx + 1) % filtered.count
+                        if solved {
+                            // Solved puzzle was already removed from `filtered`, so stay at `safeIdx` (clamped) without skipping!
+                            if !filtered.isEmpty {
+                                index = min(safeIdx, filtered.count - 1)
+                            }
+                        } else if !filtered.isEmpty {
+                            index = (safeIdx + 1) % filtered.count
+                        }
                         loadCurrent()
                     } label: {
                         Text("Next")
@@ -661,9 +683,11 @@ public struct MistakeDeckPanel: View {
             loadCurrent()
         }
         .onChange(of: store.mistakeDeck.count) { _, _ in
-            if !availableTags.contains(selectedTag) { selectedTag = "All" }
-            index = 0
-            loadCurrent()
+            if !solved {
+                if !availableTags.contains(selectedTag) { selectedTag = "All" }
+                index = min(index, max(0, filtered.count - 1))
+                loadCurrent()
+            }
         }
     }
 
@@ -684,7 +708,10 @@ public struct MistakeDeckPanel: View {
             let safeIdx = min(index, filtered.count - 1)
             index = safeIdx
             let p = filtered[safeIdx]
+            displayedPuzzle = p
             board = (try? ChessBoard(fen: p.fen)) ?? ChessBoard()
+        } else {
+            displayedPuzzle = nil
         }
     }
 
