@@ -206,7 +206,7 @@ public struct TrainTabView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.top, 6)
-                .padding(.bottom, 14)
+                .padding(.bottom, 28)
             }
             .brillySoftScrollEdge()
         }

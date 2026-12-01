@@ -262,7 +262,9 @@ public struct GamesTabView: View {
                                 .buttonStyle(.plain)
                             }
                         }
+                        .padding(.trailing, 14)
                     }
+                    .brillyHorizontalScrollFade()
 
                     // MARK: - 4. Game List
                     if filteredGames.isEmpty {

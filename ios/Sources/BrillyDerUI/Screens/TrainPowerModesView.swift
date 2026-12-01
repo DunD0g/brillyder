@@ -552,7 +552,9 @@ public struct MistakeDeckPanel: View {
                         .buttonStyle(.plain)
                     }
                 }
+                .padding(.trailing, 14)
             }
+            .brillyHorizontalScrollFade()
 
             if filtered.isEmpty {
                 Text("No personal mistakes yet — analyze games in the Games tab to fill your deck!")

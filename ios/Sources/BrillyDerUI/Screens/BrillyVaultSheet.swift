@@ -84,6 +84,7 @@ public struct BrillyVaultSheet: View {
                         }
                         .padding(.horizontal, 16)
                     }
+                    .brillyHorizontalScrollFade()
 
                     // Content List
                     ScrollView {

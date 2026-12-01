@@ -75,7 +75,9 @@ public struct TrainLabsView: View {
                         catChip(cat.rawValue, cat: cat)
                     }
                 }
+                .padding(.trailing, 14)
             }
+            .brillyHorizontalScrollFade()
 
             LazyVStack(spacing: 10) {
                 ForEach(filtered) { drill in
@@ -195,7 +197,9 @@ public struct TrainLabsView: View {
                         escapeThemeChip(theme.rawValue, theme: theme)
                     }
                 }
+                .padding(.trailing, 14)
             }
+            .brillyHorizontalScrollFade()
 
             LazyVStack(spacing: 10) {
                 ForEach(filtered) { puzzle in

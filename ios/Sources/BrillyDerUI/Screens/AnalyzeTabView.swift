@@ -1620,18 +1620,17 @@ public struct AnalyzeTabView: View {
                         .foregroundStyle(BrillyPalette.inkPrimary)
                 }
                 if !res.moves.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(res.moves.prefix(3)) { m in
-                                Text("\(m.san) (\(m.category))")
-                                    .font(.caption2.monospaced().weight(.semibold))
-                                    .lineLimit(1)
-                                    .fixedSize(horizontal: true, vertical: false)
-                                    .foregroundStyle(BrillyPalette.brillyTeal)
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 5)
-                                    .background(Capsule().fill(Color.white.opacity(0.08)))
-                            }
+                    HStack(spacing: 6) {
+                        ForEach(res.moves.prefix(3)) { m in
+                            Text("\(m.san) (\(m.category))")
+                                .font(.caption2.monospaced().weight(.semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.78)
+                                .foregroundStyle(BrillyPalette.brillyTeal)
+                                .frame(maxWidth: .infinity)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(Color.white.opacity(0.08)))
                         }
                     }
                 }

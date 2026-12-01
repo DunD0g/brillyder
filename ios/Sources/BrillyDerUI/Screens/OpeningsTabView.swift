@@ -347,7 +347,9 @@ public struct OpeningsTabView: View {
                                 }
                             }
                             .padding(.vertical, 1)
+                            .padding(.trailing, 14)
                         }
+                        .brillyHorizontalScrollFade()
                     }
 
                     HStack(spacing: 6) {

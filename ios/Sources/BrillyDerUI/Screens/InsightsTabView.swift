@@ -172,7 +172,7 @@ public struct InsightsTabView: View {
                                         .buttonStyle(BrillyPressScaleStyle())
                                         .accessibilityLabel("Export Coach Snapshot")
                                     }
-                                    HStack(spacing: 10) {
+                                    HStack(spacing: 7) {
                                         recordPill("W", snap.wins, Color(hex: 0x22C55E))
                                         recordPill("D", snap.draws, BrillyPalette.inkSecondary)
                                         recordPill("L", snap.losses, BrillyPalette.blunderRose)
@@ -193,55 +193,73 @@ public struct InsightsTabView: View {
 
                             if !snap.currentRatings.isEmpty || snap.avgPerformanceElo != nil {
                                 Divider().overlay(Color.white.opacity(0.10))
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 8) {
-                                        ForEach(snap.currentRatings, id: \.speed) { item in
-                                            HStack(spacing: 5) {
-                                                Text(item.speed)
-                                                    .font(.caption2.weight(.semibold))
-                                                    .foregroundStyle(BrillyPalette.inkSecondary)
-                                                Text("\(item.rating)")
-                                                    .font(.caption.monospacedDigit().weight(.black))
-                                                    .foregroundStyle(BrillyPalette.inkPrimary)
-                                            }
-                                            .padding(.horizontal, 10)
-                                            .padding(.vertical, 6)
-                                            .background(
-                                                Capsule()
-                                                    .fill(Color.white.opacity(0.07))
-                                                    .overlay(Capsule().strokeBorder(BrillyPalette.brillyTeal.opacity(0.28), lineWidth: 0.8))
-                                            )
+                                let totalTiles = snap.currentRatings.count + (snap.avgPerformanceElo != nil ? 1 : 0)
+                                let colCount = max(1, min(totalTiles, 4))
+                                let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 7), count: colCount)
+                                LazyVGrid(columns: gridColumns, spacing: 7) {
+                                    ForEach(snap.currentRatings, id: \.speed) { item in
+                                        VStack(spacing: 2) {
+                                            Text(item.speed.uppercased())
+                                                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                                .tracking(0.5)
+                                                .foregroundStyle(BrillyPalette.inkSecondary)
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.75)
+                                            Text("\(item.rating)")
+                                                .font(.subheadline.monospacedDigit().weight(.black))
+                                                .foregroundStyle(BrillyPalette.inkPrimary)
+                                                .lineLimit(1)
+                                                .minimumScaleFactor(0.78)
                                         }
-                                        if let perf = snap.avgPerformanceElo {
-                                            Button {
-                                                showingPerfExplainer = true
-                                                store.triggerHaptic(.move)
-                                            } label: {
-                                                HStack(spacing: 5) {
-                                                    Image(systemName: "chart.line.uptrend.xyaxis")
-                                                        .font(.system(size: 10, weight: .bold))
-                                                        .foregroundStyle(BrillyPalette.goldAmber)
-                                                    Text("Perf")
-                                                        .font(.caption2.weight(.semibold))
-                                                        .foregroundStyle(BrillyPalette.inkSecondary)
-                                                    Text("~\(perf)")
-                                                        .font(.caption.monospacedDigit().weight(.black))
-                                                        .foregroundStyle(BrillyPalette.goldAmber)
-                                                    Image(systemName: "info.circle")
-                                                        .font(.system(size: 10, weight: .semibold))
-                                                        .foregroundStyle(BrillyPalette.goldAmber.opacity(0.75))
-                                                }
-                                                .padding(.horizontal, 10)
-                                                .padding(.vertical, 6)
-                                                .background(
-                                                    Capsule()
-                                                        .fill(BrillyPalette.goldAmber.opacity(0.12))
-                                                        .overlay(Capsule().strokeBorder(BrillyPalette.goldAmber.opacity(0.35), lineWidth: 0.9))
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 8)
+                                        .padding(.horizontal, 4)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                                .fill(Color.white.opacity(0.06))
+                                                .overlay(
+                                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                                        .strokeBorder(BrillyPalette.brillyTeal.opacity(0.24), lineWidth: 0.8)
                                                 )
+                                        )
+                                    }
+                                    if let perf = snap.avgPerformanceElo {
+                                        Button {
+                                            showingPerfExplainer = true
+                                            store.triggerHaptic(.move)
+                                        } label: {
+                                            VStack(spacing: 2) {
+                                                HStack(spacing: 3) {
+                                                    Text("PERF")
+                                                        .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                                        .tracking(0.5)
+                                                        .foregroundStyle(BrillyPalette.goldAmber.opacity(0.92))
+                                                    Image(systemName: "info.circle")
+                                                        .font(.system(size: 9, weight: .bold))
+                                                        .foregroundStyle(BrillyPalette.goldAmber.opacity(0.8))
+                                                }
+                                                .lineLimit(1)
+                                                Text("~\(perf)")
+                                                    .font(.subheadline.monospacedDigit().weight(.black))
+                                                    .foregroundStyle(BrillyPalette.goldAmber)
+                                                    .lineLimit(1)
+                                                    .minimumScaleFactor(0.78)
                                             }
-                                            .buttonStyle(BrillyPressScaleStyle())
-                                            .accessibilityLabel("Estimated performance rating \(perf). Tap for explanation and improvement plan.")
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.vertical, 8)
+                                            .padding(.horizontal, 4)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                                    .fill(BrillyPalette.goldAmber.opacity(0.13))
+                                                    .overlay(
+                                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                                            .strokeBorder(BrillyPalette.goldAmber.opacity(0.38), lineWidth: 0.9)
+                                                    )
+                                            )
+                                            .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                                         }
+                                        .buttonStyle(BrillyPressScaleStyle())
+                                        .accessibilityLabel("Estimated performance rating \(perf). Tap for explanation and improvement plan.")
                                     }
                                 }
                             }
@@ -269,7 +287,10 @@ public struct InsightsTabView: View {
                                 Text("Patterns You Miss Most")
                                     .font(.headline)
                                     .foregroundStyle(BrillyPalette.inkPrimary)
-                                ForEach(adv.missedMotifs) { m in
+                                ForEach(Array(adv.missedMotifs.enumerated()), id: \.element.id) { idx, m in
+                                    if idx > 0 {
+                                        Divider().overlay(Color.white.opacity(0.06))
+                                    }
                                     HStack {
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(m.tag)
@@ -291,12 +312,13 @@ public struct InsightsTabView: View {
                                                 .background(Capsule().fill(BrillyPalette.brillyTeal))
                                                 .contentShape(Capsule())
                                         }
-                                        .buttonStyle(.plain)
+                                        .buttonStyle(BrillyPressScaleStyle())
                                     }
                                 }
                             }
                             .padding(16)
                             .brillySurface(store.surfaceStyle, cornerRadius: 20)
+                            .brillyStaggeredAppear(index: 2)
                         }
 
                         // MARK: - 6. Top Openings (Always visible — tappable to jump to matching game/course)
@@ -311,7 +333,10 @@ public struct InsightsTabView: View {
                                         .font(.caption2.weight(.semibold))
                                         .foregroundStyle(BrillyPalette.inkSecondary)
                                 }
-                                ForEach(snap.topOpenings, id: \.name) { op in
+                                ForEach(Array(snap.topOpenings.enumerated()), id: \.element.name) { idx, op in
+                                    if idx > 0 {
+                                        Divider().overlay(Color.white.opacity(0.06))
+                                    }
                                     Button {
                                         let needle = op.name.lowercased()
                                         let handles = store.userHandles
@@ -353,6 +378,7 @@ public struct InsightsTabView: View {
                             }
                             .padding(16)
                             .brillySurface(store.surfaceStyle, cornerRadius: 20)
+                            .brillyStaggeredAppear(index: 3)
                         }
 
                         if store.experienceMode == .simple {
@@ -777,6 +803,8 @@ public struct InsightsTabView: View {
             Text("\(count)").monospacedDigit()
         }
         .font(.caption)
+        .lineLimit(1)
+        .minimumScaleFactor(0.80)
         .foregroundStyle(color)
         .padding(.horizontal, 8)
         .padding(.vertical, 4)

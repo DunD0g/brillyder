@@ -331,6 +331,17 @@ public extension View {
     func brillySheen(cornerRadius: CGFloat = 16) -> some View {
         modifier(BrillySheenModifier(cornerRadius: cornerRadius))
     }
+
+    /// Subtle trailing edge fade for horizontal chip strips so overflow reads as intentionally scrollable.
+    func brillyHorizontalScrollFade(trailingWidth: CGFloat = 18) -> some View {
+        mask {
+            HStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: trailingWidth)
+            }
+        }
+    }
 }
 
 /// Crisp native tactile scale-down press style (`scaleEffect(0.98)`) for navigation pills and primary controls.
