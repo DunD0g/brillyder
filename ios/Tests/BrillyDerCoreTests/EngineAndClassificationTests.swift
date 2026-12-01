@@ -518,6 +518,82 @@ struct EngineAndClassificationTests {
         #expect(upgradedV6.classificationVersion == MoveClassifier.classificationVersion)
         #expect(upgradedV6.plies.first?.classification == .brilliant)
         #expect(upgradedV6.whiteSummary.count(for: .brilliant) == 1)
+
+        // 8. Gukesh D vs Sindarov 13...Rxf3!! (Brilliant Engine v7):
+        //    Voluntary active exchange sacrifice tied at 0.0 with #1 Bf5 (playedUci != bestMoveUci, gap == 0.0)
+        let beforeRxf3 = try ChessBoard(fen: "r1bq2k1/pp2p1bp/1nn2rp1/3p4/8/2N1BNQ1/PPP2PPP/2KR1B1R b - - 0 13")
+        var afterRxf3 = beforeRxf3
+        let appliedRxf3 = try afterRxf3.apply(san: "Rxf3")
+        let rxf3Class = MoveClassifier.classify(MoveClassificationInput(
+            plyIndex: 25,
+            sanPrefix: [],
+            openingPlyHint: 0,
+            playedUci: appliedRxf3.move.uci,
+            bestMoveUci: "c8f5", // #1 Bf5 (0.0), #2 Rxf3 (0.0)
+            beforeBoard: beforeRxf3,
+            afterBoard: afterRxf3,
+            moverColor: .black,
+            fromSquare: appliedRxf3.move.from,
+            toSquare: appliedRxf3.move.to,
+            movedPiece: appliedRxf3.piece.type,
+            capturedPiece: appliedRxf3.captured?.type,
+            promotionPiece: nil,
+            positionRepeated: false,
+            moverWinBefore: 50.0,
+            moverWinAfter: 50.0,
+            secondBestGapWin: 0.0,
+            hasSecondLine: true
+        ))
+        #expect(rxf3Class == .brilliant)
+
+        // 8b. Guard: already-hanging Rook desperado taking Knight at 0.0 (White Bg5 attacks Rf6) must NOT get fake !!
+        let beforeDesperado = try ChessBoard(fen: "r1bq2k1/pp2p1bp/1nn2rp1/3p2B1/8/2N2NQ1/PPP2PPP/2KR1B1R b - - 0 13")
+        var afterDesperado = beforeDesperado
+        let appliedDesperado = try afterDesperado.apply(san: "Rxf3")
+        let desperadoClass = MoveClassifier.classify(MoveClassificationInput(
+            plyIndex: 25,
+            sanPrefix: [],
+            openingPlyHint: 0,
+            playedUci: appliedDesperado.move.uci,
+            bestMoveUci: "c8f5",
+            beforeBoard: beforeDesperado,
+            afterBoard: afterDesperado,
+            moverColor: .black,
+            fromSquare: appliedDesperado.move.from,
+            toSquare: appliedDesperado.move.to,
+            movedPiece: appliedDesperado.piece.type,
+            capturedPiece: appliedDesperado.captured?.type,
+            promotionPiece: nil,
+            positionRepeated: false,
+            moverWinBefore: 50.0,
+            moverWinAfter: 50.0,
+            secondBestGapWin: 0.0,
+            hasSecondLine: true
+        ))
+        #expect(desperadoClass == .best)
+
+        // 8c. Guard: already-winning blowout exchange sac (+3.5 -> 82% win) with 0 gap must NOT get fake !!
+        let blowoutRxf3Class = MoveClassifier.classify(MoveClassificationInput(
+            plyIndex: 25,
+            sanPrefix: [],
+            openingPlyHint: 0,
+            playedUci: appliedRxf3.move.uci,
+            bestMoveUci: "c8f5",
+            beforeBoard: beforeRxf3,
+            afterBoard: afterRxf3,
+            moverColor: .black,
+            fromSquare: appliedRxf3.move.from,
+            toSquare: appliedRxf3.move.to,
+            movedPiece: appliedRxf3.piece.type,
+            capturedPiece: appliedRxf3.captured?.type,
+            promotionPiece: nil,
+            positionRepeated: false,
+            moverWinBefore: 82.0,
+            moverWinAfter: 82.0,
+            secondBestGapWin: 0.0,
+            hasSecondLine: true
+        ))
+        #expect(blowoutRxf3Class == .best)
     }
 
     @Test("BotArenaEngine supports 11 tiers (400..3500 Hybrid), per-bot opening books, guide mode, and valid PGN export")

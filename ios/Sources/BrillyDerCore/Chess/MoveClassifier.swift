@@ -132,7 +132,7 @@ public struct MoveClassificationInput: Sendable {
 }
 
 public enum MoveClassifier {
-    public static let classificationVersion = 6
+    public static let classificationVersion = 7
     private static let sacrificeMinGain = 2
 
     public enum SacrificeKind: Sendable, Equatable {
@@ -363,6 +363,19 @@ public enum MoveClassifier {
         ) != .none
     }
 
+    private static func wasMovedPieceHangingBefore(
+        beforeBoard: ChessBoard?,
+        mover: PieceColor,
+        fromSquare: Square?
+    ) -> Bool {
+        guard let before = beforeBoard,
+              let fromSq = fromSquare,
+              let flipped = flippedTurnBoard(before, to: mover.opposite) else {
+            return false
+        }
+        return ChessMath.legalCaptureGainOnSquare(board: flipped, square: fromSq, maxDepth: 6) >= sacrificeMinGain
+    }
+
     public static func classify(_ input: MoveClassificationInput) -> MoveClassification {
         let isTopMove = input.playedUci == input.bestMoveUci && !input.forceDrawRepetition
         let rawLoss = max(0.0, input.moverWinBefore - input.moverWinAfter)
@@ -392,15 +405,18 @@ public enum MoveClassifier {
         if winLoss > 18.0 { return .mistake }
         if winLoss > 10.0 { return .inaccuracy }
 
-        // Chess.com-calibrated Brilliant (!!) engine v6:
-        // 1. Must be strictly the #1 best move, not missing mate (on non-top moves), not repeating.
-        // 2. Position must be viable (moverWinAfter >= 40%, catching heroic defensive sacrifices too).
-        // 3. Measure "already completely winning without the sacrifice" strictly via the 2nd-best move
-        //    (`secondBestWin < maxSecondBestWin`), NOT `moverWinBefore`, so decisive sacrifices winning
-        //    +5.5 or forced mate (`moverWinBefore = 88%–100%`) are NEVER falsely rejected!
-        // 4. Active sacrifices require >= 3.0% win separation; passive sacrifices require >= 5.0%.
-        // 5. Genuine #1 active piece sacrifices from move 5+ (e.g. Fried Liver 6. Nxf7!!, Traxler 5...Bxf2+!!)
-        //    take precedence over opening-book tags.
+        // Chess.com-calibrated Brilliant (!!) engine v7:
+        // Two clean, zero-false-positive paths to Brilliant (!!):
+        //  Path A (Clear Best / Decisive Sacrifice):
+        //    - Strictly #1 best move (`isTopMove`), viable (`moverWinAfter >= 40%`),
+        //    - Not already completely won via 2nd-best (`secondBestWin < 79%`, or `< 90%` when forcing mate),
+        //    - Beats 2nd-best by >= 3.0% (active sac) or >= 5.0% (passive sac).
+        //    - Active piece sacrifices from move 5+ (e.g. Fried Liver 6. Nxf7!!) override opening-book tags.
+        //  Path B (Voluntary Optimal Active Sacrifice in Equal / Tense Games, e.g. Gukesh vs Sindarov 13...Rxf3!! at 0.0):
+        //    - Active piece/exchange sacrifice (`sacKind == .active`, e.g. Rook for Knight, Knight/Bishop/Queen sac),
+        //    - Engine-optimal (`winLoss <= 1.5%`, even if tied with a quiet move like #1 Bf5 0.0 / #2 Rxf3 0.0),
+        //    - Not opening book, not repeating, not a trapped/already-hanging desperado (`!wasMovedPieceHangingBefore`),
+        //    - Viable (`moverWinAfter >= 45%`) and NOT already clearly won (`secondBestWin < 70%`).
         let secondBestWin = input.moverWinBefore - input.secondBestGapWin
         let maxSecondBestWin: Double = input.deliversForcedMate ? 90.0 : 79.0
         let sacKind = detectSacrificeKind(
@@ -414,7 +430,7 @@ public enum MoveClassifier {
             promotionPiece: input.promotionPiece
         )
         let minGapForSac: Double = (sacKind == .active) ? 3.0 : 5.0
-        let isBrilliant = isTopMove
+        let isClearBestSac = isTopMove
             && winLoss <= 2.0
             && !missedMateError
             && !input.positionRepeated
@@ -423,7 +439,20 @@ public enum MoveClassifier {
             && input.moverWinAfter >= 40.0
             && secondBestWin < maxSecondBestWin
             && input.secondBestGapWin >= minGapForSac
-        if isBrilliant && (!bookCandidate || sacKind == .active) { return .brilliant }
+            && (!bookCandidate || sacKind == .active)
+
+        let isVoluntaryOptimalActiveSac = (sacKind == .active)
+            && !bookCandidate
+            && !input.forceDrawRepetition
+            && !input.positionRepeated
+            && !missedMateError
+            && input.hasSecondLine
+            && winLoss <= 1.5
+            && input.moverWinAfter >= 45.0
+            && secondBestWin < 70.0
+            && !wasMovedPieceHangingBefore(beforeBoard: input.beforeBoard, mover: input.moverColor, fromSquare: input.fromSquare)
+
+        if isClearBestSac || isVoluntaryOptimalActiveSac { return .brilliant }
         if bookCandidate { return .book }
 
         let isGreat = isTopMove
