@@ -418,6 +418,74 @@
             ]
           }
         ]
+      },
+      {
+        "id": "london-vs-c5-dxc5",
+        "title": "Against Early ...c5 — The c3 + Bg3 Pyramid",
+        "subtitle": "Meet 2...c5 or 3...c5 calmly with c3, Nd2, and Bg3 to keep an iron center",
+        "eco": "D02",
+        "frequencyNote": "Most principled club response against the London System",
+        "moves": [
+          "d4",
+          "d5",
+          "Bf4",
+          "Nf6",
+          "e3",
+          "c5",
+          "c3",
+          "Nc6",
+          "Nd2",
+          "e6",
+          "Ngf3",
+          "Bd6",
+          "Bg3"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. c3! Builds the unbreakable London pawn triangle — never let ...cxd4 crack your center.",
+            "cosmicCue": "Lock the c3–d4–e3 shield."
+          },
+          {
+            "ply": 12,
+            "plan": "7. Bg3! Retreat calmly; if Black trades ...Bxg3, 8. hxg3 opens the h-file for your rook!",
+            "cosmicCue": "Invite ...Bxg3 to unleash the h1 rook."
+          }
+        ]
+      },
+      {
+        "id": "london-vs-qgd-b6",
+        "title": "Against Queen's Indian Setup (...e6 & ...b6)",
+        "subtitle": "Secure the f4 bishop with h3 and seize the e5 outpost with Ne5!",
+        "eco": "A46",
+        "frequencyNote": "Popular flexible defense when Black avoids ...d5",
+        "moves": [
+          "d4",
+          "Nf6",
+          "Bf4",
+          "e6",
+          "e3",
+          "c5",
+          "c3",
+          "b6",
+          "Nd2",
+          "Bb7",
+          "Ngf3",
+          "Be7",
+          "h3"
+        ],
+        "annotations": [
+          {
+            "ply": 8,
+            "plan": "5. Nd2! Keeps the c3 square protected and prepares Bd3, Ngf3, and O-O.",
+            "cosmicCue": "Coordinate the knights smoothly."
+          },
+          {
+            "ply": 12,
+            "plan": "7. h3! Gives your dark-squared bishop a permanent shelter on h2 against ...Nh5.",
+            "cosmicCue": "Open the h2 escape bay."
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -762,6 +830,72 @@
                 "color": "outpost"
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "modern-vs-150-attack",
+        "title": "Against the 150 Attack (Be3 + Qd2 + Bh6)",
+        "subtitle": "Strike fast on the queenside with ...a6, ...b5, and ...Nd7 before White castles long",
+        "eco": "B06",
+        "frequencyNote": "White's most aggressive anti-Modern plan",
+        "moves": [
+          "e4",
+          "g6",
+          "d4",
+          "Bg7",
+          "Nc3",
+          "d6",
+          "Be3",
+          "a6",
+          "Qd2",
+          "b5",
+          "f3",
+          "Nd7"
+        ],
+        "annotations": [
+          {
+            "ply": 7,
+            "plan": "4...a6! Prepares ...b5 immediately to race against White's queenside castling.",
+            "cosmicCue": "Kick off the queenside counter-storm."
+          },
+          {
+            "ply": 9,
+            "plan": "5...b5! Claims queenside territory and prepares ...Bb7 and ...c5.",
+            "cosmicCue": "Expand with ...b5 and ...c5."
+          }
+        ]
+      },
+      {
+        "id": "modern-gurgenidze-c6",
+        "title": "Gurgenidze System (3...c6 & 4...d5!)",
+        "subtitle": "Hit White's center early with ...c6 + ...d5 to transpose into a super-active Caro-Modern",
+        "eco": "B06",
+        "frequencyNote": "Sharp counter-punching Modern weapon",
+        "moves": [
+          "e4",
+          "g6",
+          "d4",
+          "Bg7",
+          "Nc3",
+          "c6",
+          "Nf3",
+          "d5",
+          "h3",
+          "Nf6",
+          "e5",
+          "Ne4"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...c6! Prepares an immediate ...d5 strike backed by your g7 bishop.",
+            "cosmicCue": "Prime the ...d5 ambush."
+          },
+          {
+            "ply": 11,
+            "plan": "6...Ne4! Plants a menacing knight right into White's camp.",
+            "cosmicCue": "Invade e4 with tempo."
           }
         ]
       }
@@ -1141,6 +1275,74 @@
             ]
           }
         ]
+      },
+      {
+        "id": "anti-colle-e5-break",
+        "title": "Breaking the Colle System (e3 + Bd3) with ...e5!",
+        "subtitle": "Fianchetto ...Bg7 and blow open the center with ...d6, ...Nc6, and ...e5!",
+        "eco": "D05",
+        "frequencyNote": "Cleanest antidote to quiet Colle / Torre setups",
+        "moves": [
+          "d4",
+          "Nf6",
+          "Nf3",
+          "g6",
+          "e3",
+          "Bg7",
+          "Bd3",
+          "O-O",
+          "O-O",
+          "d6",
+          "Nbd2",
+          "Nc6",
+          "c3",
+          "e5"
+        ],
+        "annotations": [
+          {
+            "ply": 9,
+            "plan": "5...d6! Sets up the thematic ...e5 central counterstrike against White's passive setup.",
+            "cosmicCue": "Prepare the ...e5 breakout."
+          },
+          {
+            "ply": 13,
+            "plan": "7...e5! Seizes equal central space and activates your entire army immediately.",
+            "cosmicCue": "Detonate ...e5!"
+          }
+        ]
+      },
+      {
+        "id": "anti-jobava-a6-c5",
+        "title": "Neutralizing the Jobava London (...a6 & ...c5!)",
+        "subtitle": "Stop Nb5 cold with ...a6, then hammer White's d4 pawn immediately with ...c5!",
+        "eco": "D00",
+        "frequencyNote": "Best practical counter against Jobava London players",
+        "moves": [
+          "d4",
+          "d5",
+          "Nc3",
+          "Nf6",
+          "Bf4",
+          "a6",
+          "e3",
+          "c5",
+          "Nf3",
+          "Nc6",
+          "Be2",
+          "Bg4"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...a6! Cancels Nb5 completely — now White's c3 knight actually blocks their c-pawn!",
+            "cosmicCue": "Shut down Nb5 and expose c3."
+          },
+          {
+            "ply": 7,
+            "plan": "4...c5! Hits d4 immediately when White cannot play c3 to defend it.",
+            "cosmicCue": "Strike d4 while c3 is blocked."
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -1384,6 +1586,138 @@
                 "color": "plan"
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "jobava-vs-bf5-f3",
+        "title": "Against 3...Bf5 — The f3 + g4 Kingside Storm",
+        "subtitle": "Punish Black's copycat bishop with a ferocious pawn avalanche on the kingside",
+        "eco": "D00",
+        "frequencyNote": "Very common response when Black mirrors your dark-squared bishop",
+        "moves": [
+          "d4",
+          "d5",
+          "Nc3",
+          "Nf6",
+          "Bf4",
+          "Bf5",
+          "f3",
+          "e6",
+          "g4",
+          "Bg6",
+          "h4",
+          "h6",
+          "e3"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. f3! Prepares g4 and h4 to hunt down Black's f5 bishop with huge kingside space.",
+            "cosmicCue": "Ignite the f3–g4–h4 thrusters."
+          },
+          {
+            "ply": 10,
+            "plan": "6. h4! Threatening 7. h5 trapping the bishop or forcing awkward concessions.",
+            "cosmicCue": "Corner the bishop on g6."
+          }
+        ]
+      },
+      {
+        "id": "jobava-vs-g6-kid",
+        "title": "Against 1...Nf6 & 2...g6 — The 150 Attack Switch",
+        "subtitle": "Switch seamlessly into e4, Qd2, and O-O-O for a lethal kingside mating attack",
+        "eco": "B07",
+        "frequencyNote": "Most common reaction from King's Indian & Pirc players",
+        "moves": [
+          "d4",
+          "Nf6",
+          "Nc3",
+          "g6",
+          "e4",
+          "d6",
+          "Bf4",
+          "Bg7",
+          "Qd2",
+          "O-O",
+          "O-O-O"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. e4! Grab the full center immediately whenever Black skips ...d5.",
+            "cosmicCue": "Claim the whole center with e4."
+          },
+          {
+            "ply": 8,
+            "plan": "5. Qd2! Sets up Bh6 to trade off Black's prized g7 defender and launch h4–h5.",
+            "cosmicCue": "Load the Qd2 + Bh6 battery."
+          }
+        ]
+      },
+      {
+        "id": "jobava-vs-a6-g4",
+        "title": "Against 3...a6 Anti-Nb5 — Instant g4 Attack",
+        "subtitle": "Black wastes a move stopping Nb5 — punish them immediately with e3, g4, and g5!",
+        "eco": "D00",
+        "frequencyNote": "Frequent cautious reply trying to prevent Nb5 forks",
+        "moves": [
+          "d4",
+          "d5",
+          "Nc3",
+          "Nf6",
+          "Bf4",
+          "a6",
+          "e3",
+          "e6",
+          "g4",
+          "c5",
+          "g5",
+          "Nfd7",
+          "Nf3"
+        ],
+        "annotations": [
+          {
+            "ply": 8,
+            "plan": "5. g4! Since Black spent a tempo on ...a6, launch an instant flank assault.",
+            "cosmicCue": "Punish the slow ...a6 with g4!"
+          },
+          {
+            "ply": 10,
+            "plan": "6. g5! Kicks the f6 knight out of the center and claims massive attacking space.",
+            "cosmicCue": "Evict the f6 defender."
+          }
+        ]
+      },
+      {
+        "id": "jobava-vs-e6-bd6",
+        "title": "Against 2...e6 & ...Bd6 — Queen-Side Siege",
+        "subtitle": "Develop smoothly with e3, Qf3, and Bd3 eyeing e4 and kingside pressure",
+        "eco": "D00",
+        "frequencyNote": "Solid setup from French/QGD players avoiding ...Nf6 early",
+        "moves": [
+          "d4",
+          "d5",
+          "Nc3",
+          "e6",
+          "Bf4",
+          "Bd6",
+          "e3",
+          "Nf6",
+          "Qf3",
+          "O-O",
+          "Bd3"
+        ],
+        "annotations": [
+          {
+            "ply": 8,
+            "plan": "5. Qf3! Supports e4, avoids bad trades, and prepares O-O-O + g4.",
+            "cosmicCue": "Mobilize the queen to f3."
+          },
+          {
+            "ply": 10,
+            "plan": "6. Bd3! Aiming straight at h7 with rapid kingside attacking chances.",
+            "cosmicCue": "Lock onto h7."
           }
         ]
       }
@@ -1699,6 +2033,110 @@
                 "color": "plan"
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "italian-evans-gambit",
+        "title": "Evans Gambit (4. b4!)",
+        "subtitle": "Sacrifice the b-pawn to gain massive tempos, build c3 + d4, and storm f7",
+        "eco": "C51",
+        "frequencyNote": "Classic ultra-aggressive weapon beloved by Kasparov & Morphy",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Bc5",
+          "b4",
+          "Bxb4",
+          "c3",
+          "Ba5",
+          "d4",
+          "exd4",
+          "O-O"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. b4!! Deflect Black's c5 bishop and build a thunderous c3 + d4 center with tempo.",
+            "cosmicCue": "Launch the Evans Gambit!"
+          },
+          {
+            "ply": 12,
+            "plan": "7. O-O! Rapid lead in development — Qb3 and Ba3 come next with a raging attack.",
+            "cosmicCue": "Castle fast and flood the center."
+          }
+        ]
+      },
+      {
+        "id": "italian-giuoco-pianissimo",
+        "title": "Giuoco Pianissimo (4. d3 & 5. c3 — Modern GM Line)",
+        "subtitle": "Slow positional squeeze favored by Carlsen & Caruana before striking with d4",
+        "eco": "C53",
+        "frequencyNote": "Most popular super-GM Italian treatment today",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Bc5",
+          "d3",
+          "Nf6",
+          "c3",
+          "d6",
+          "O-O",
+          "O-O",
+          "Re1",
+          "a6",
+          "Bb3"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. d3! Solid, flexible, and dodges every tactical trap while preparing c3 and Nbd2.",
+            "cosmicCue": "Play the modern positional Italian."
+          },
+          {
+            "ply": 14,
+            "plan": "8. Bb3! Preserves your prized light-squared bishop on the a2–g8 diagonal forever.",
+            "cosmicCue": "Tuck the bishop safely on b3."
+          }
+        ]
+      },
+      {
+        "id": "italian-two-knights-d3",
+        "title": "Two Knights Quiet 4. d3 (Anti-Traxler Solid)",
+        "subtitle": "Sidestep wild 4. Ng5 chaos while keeping a lasting structural advantage",
+        "eco": "C55",
+        "frequencyNote": "Clean positional alternative against 3...Nf6",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bc4",
+          "Nf6",
+          "d3",
+          "Bc5",
+          "c3",
+          "d6",
+          "O-O",
+          "a6",
+          "Bb3"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. d3! Protects e4 calmly and steers into a favorable Giuoco Pianissimo.",
+            "cosmicCue": "Bypass chaos, keep the edge."
+          },
+          {
+            "ply": 10,
+            "plan": "6. O-O! Safe king, ready for Re1, Nbd2–f1–g3, and d4.",
+            "cosmicCue": "Prepare the classic knight maneuver."
           }
         ]
       }
@@ -2806,6 +3244,113 @@
             ]
           }
         ]
+      },
+      {
+        "id": "sicilian-maroczy-bind",
+        "title": "Against the Maroczy Bind (5. c4)",
+        "subtitle": "Stay rock-solid with ...Bg7, ...Nf6, ...O-O, and ...d6, then break free with ...Qa5 or ...f5",
+        "eco": "B36",
+        "frequencyNote": "White's most critical positional test of the Accelerated Dragon",
+        "moves": [
+          "e4",
+          "c5",
+          "Nf3",
+          "Nc6",
+          "d4",
+          "cxd4",
+          "Nxd4",
+          "g6",
+          "c4",
+          "Bg7",
+          "Be3",
+          "Nf6",
+          "Nc3",
+          "O-O",
+          "Be2",
+          "d6"
+        ],
+        "annotations": [
+          {
+            "ply": 9,
+            "plan": "5...Bg7! Activate the dragon bishop immediately — you already threaten ...Nxd4 and ...Qb6 tricks.",
+            "cosmicCue": "Unleash the dragon bishop."
+          },
+          {
+            "ply": 15,
+            "plan": "8...d6! Solid hub preparing ...Ng4, ...Nxd4, and ...a5/...Be6 counterplay.",
+            "cosmicCue": "Consolidate and prep ...Ng4."
+          }
+        ]
+      },
+      {
+        "id": "sicilian-closed-nc3",
+        "title": "Against Closed Sicilian (2. Nc3)",
+        "subtitle": "Mirror White's fianchetto with ...Bg7, ...d6, ...e6, and ...Nge7 for a rapid ...b5 queenside storm",
+        "eco": "B25",
+        "frequencyNote": "Very common Anti-Sicilian at club level",
+        "moves": [
+          "e4",
+          "c5",
+          "Nc3",
+          "Nc6",
+          "g3",
+          "g6",
+          "Bg2",
+          "Bg7",
+          "d3",
+          "d6",
+          "f4",
+          "e6",
+          "Nf3",
+          "Nge7"
+        ],
+        "annotations": [
+          {
+            "ply": 11,
+            "plan": "6...e6! Opens the e7 square for your g8 knight so your g7 dragon diagonal stays wide open.",
+            "cosmicCue": "Keep the g7 laser unblocked."
+          },
+          {
+            "ply": 13,
+            "plan": "7...Nge7! Next come ...O-O, ...Rb8, and ...b5–b4 crushing White's queenside.",
+            "cosmicCue": "Prepare the ...b5 queenside avalanche."
+          }
+        ]
+      },
+      {
+        "id": "sicilian-smith-morra",
+        "title": "Accepting the Smith-Morra Gambit (2. d4 cxd4 3. c3)",
+        "subtitle": "Take the free pawn, develop smoothly with ...Nc6, ...d6, ...e6, ...Nf6, and keep an extra pawn!",
+        "eco": "B21",
+        "frequencyNote": "Popular blitz gambit — know the exact solid defensive setup",
+        "moves": [
+          "e4",
+          "c5",
+          "d4",
+          "cxd4",
+          "c3",
+          "dxc3",
+          "Nxc3",
+          "Nc6",
+          "Nf3",
+          "d6",
+          "Bc4",
+          "e6",
+          "O-O",
+          "Nf6"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...dxc3! Accept the gambit confidently — Black has a rock-solid Scheveningen wall a full pawn up.",
+            "cosmicCue": "Pocket the gambit pawn cleanly."
+          },
+          {
+            "ply": 11,
+            "plan": "6...e6! Blunts White's c4 bishop completely; follow with ...Nf6, ...Be7, and ...O-O.",
+            "cosmicCue": "Raise the e6–d6 shield wall."
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -3129,6 +3674,107 @@
                 "color": "best"
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "french-tarrasch-3nd2",
+        "title": "Against Tarrasch (3. Nd2) — Active 3...c5!",
+        "subtitle": "Strike White's center on move 3 with 3...c5! to liquidate into an active open middlegame",
+        "eco": "C07",
+        "frequencyNote": "Most popular club anti-Winawer choice by White",
+        "moves": [
+          "e4",
+          "e6",
+          "d4",
+          "d5",
+          "Nd2",
+          "c5",
+          "exd5",
+          "Qxd5",
+          "Ngf3",
+          "cxd4",
+          "Bc4",
+          "Qd6",
+          "O-O",
+          "Nf6"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...c5! Immediately punishes Nd2 (which cannot recapture nicely on d4 with a knight).",
+            "cosmicCue": "Hit d4 on move 3!"
+          },
+          {
+            "ply": 7,
+            "plan": "4...Qxd5! Active queen recapture avoiding an isolated queen's pawn — retreat cleanly to d6 next.",
+            "cosmicCue": "Recapture dynamically with the queen."
+          }
+        ]
+      },
+      {
+        "id": "french-winawer-bb4",
+        "title": "Winawer Counter-Pin (3. Nc3 Bb4)",
+        "subtitle": "Pin the c3 knight immediately, double White's c-pawns, and attack their damaged structure",
+        "eco": "C15",
+        "frequencyNote": "Sharpest, most combative GM weapon in the French Defense",
+        "moves": [
+          "e4",
+          "e6",
+          "d4",
+          "d5",
+          "Nc3",
+          "Bb4",
+          "e5",
+          "c5",
+          "a3",
+          "Bxc3+",
+          "bxc3",
+          "Ne7"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...Bb4! Pins c3 and puts immediate pressure on e4.",
+            "cosmicCue": "Clamp the Winawer pin."
+          },
+          {
+            "ply": 11,
+            "plan": "6...Ne7! Keeps the f-pawn free and prepares ...Qa5, ...Nbc6, and ...Bd7 targeting c3.",
+            "cosmicCue": "Target White's doubled c-pawns."
+          }
+        ]
+      },
+      {
+        "id": "french-kia-d3",
+        "title": "Against King's Indian Attack (2. d3)",
+        "subtitle": "Claim full central presence with ...d5, ...Nf6, ...Nc6, and ...e5!",
+        "eco": "C00",
+        "frequencyNote": "Common quiet sideline avoiding main-line French theory",
+        "moves": [
+          "e4",
+          "e6",
+          "d3",
+          "d5",
+          "Nd2",
+          "Nf6",
+          "Ngf3",
+          "Nc6",
+          "g3",
+          "dxe4",
+          "dxe4",
+          "e5"
+        ],
+        "annotations": [
+          {
+            "ply": 7,
+            "plan": "4...Nc6! Develops actively and prepares ...dxe4 + ...e5 seizing dark squares.",
+            "cosmicCue": "Claim the center with ...Nc6."
+          },
+          {
+            "ply": 11,
+            "plan": "6...e5! Clamps down on d4 and frees both bishops effortlessly.",
+            "cosmicCue": "Lock down the center with ...e5!"
           }
         ]
       }
@@ -3487,6 +4133,80 @@
             ]
           }
         ]
+      },
+      {
+        "id": "alien-gambit-declined-e6",
+        "title": "Declined / Accepted vs 5...e6 (Ne5+ Invasion)",
+        "subtitle": "Even when Black plays cautiously with ...e6, land Ne5+ and swarm the exposed f7 king",
+        "eco": "B15",
+        "frequencyNote": "Frequent defensive attempt by Caro-Kann players after Nxf7",
+        "moves": [
+          "e4",
+          "c6",
+          "d4",
+          "d5",
+          "Nc3",
+          "dxe4",
+          "Nxe4",
+          "Nf6",
+          "Ng5",
+          "h6",
+          "Nxf7",
+          "Kxf7",
+          "Nf3",
+          "e6",
+          "Ne5+",
+          "Kg8",
+          "Bd3"
+        ],
+        "annotations": [
+          {
+            "ply": 10,
+            "plan": "6. Nxf7!! Rip Black's king out of cover — even if Black plays ...e6 instead of ...Bf5, your pieces fly in!",
+            "cosmicCue": "Detonate 6. Nxf7!!"
+          },
+          {
+            "ply": 14,
+            "plan": "8. Ne5+! Drives the king to the back rank while preparing Bd3, O-O, and Bg6/Qh5.",
+            "cosmicCue": "Invade e5 with check!"
+          }
+        ]
+      },
+      {
+        "id": "alien-gambit-4nd7-sideline",
+        "title": "Against 4...Nd7 (Karpov Variation — 5. Ng5!)",
+        "subtitle": "Keep the Alien spirit alive against 4...Nd7 by jumping 5. Ng5! pressuring f7 and e6 immediately",
+        "eco": "B17",
+        "frequencyNote": "Main alternative when Black avoids 4...Nf6",
+        "moves": [
+          "e4",
+          "c6",
+          "d4",
+          "d5",
+          "Nc3",
+          "dxe4",
+          "Nxe4",
+          "Nd7",
+          "Ng5",
+          "Ngf6",
+          "Bd3",
+          "e6",
+          "N1f3",
+          "Bd6",
+          "Qe2"
+        ],
+        "annotations": [
+          {
+            "ply": 8,
+            "plan": "5. Ng5! Immediately threatens Ne6! trapping Black's queen if they play carelessly.",
+            "cosmicCue": "Hover on g5 threatening Ne6!"
+          },
+          {
+            "ply": 14,
+            "plan": "8. Qe2! Prepares Bd2, O-O-O, and Ne5 with dangerous kingside pressure.",
+            "cosmicCue": "Connect the rooks and aim at e6."
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -3798,6 +4518,104 @@
                 "color": "best"
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "vienna-copycat-bc4",
+        "title": "Copycat Variation (2...Nc6 3. Bc4 Bc5 4. Qg4!)",
+        "subtitle": "Punish Black's symmetrical 3...Bc5 with 4. Qg4! targeting g7 and springing the Nd5 trap",
+        "eco": "C25",
+        "frequencyNote": "Huge online trap scoring tons of fast wins under 1800 Elo",
+        "moves": [
+          "e4",
+          "e5",
+          "Nc3",
+          "Nc6",
+          "Bc4",
+          "Bc5",
+          "Qg4",
+          "Qf6",
+          "Nd5",
+          "Qxf2+",
+          "Kd1"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. Qg4! Attacks g7 immediately — Black has no comfortable way to defend without weakening their kingside.",
+            "cosmicCue": "Strike g7 with 4. Qg4!"
+          },
+          {
+            "ply": 8,
+            "plan": "5. Nd5! Threatens Nxc7+ forking king and rook while attacking Black's queen on f6.",
+            "cosmicCue": "Fork c7 and f6 simultaneously!"
+          }
+        ]
+      },
+      {
+        "id": "vienna-vs-2bc5",
+        "title": "Against 2...Bc5 — Knight Jump 4. Na4! & d4",
+        "subtitle": "Eliminate Black's dangerous c5 bishop immediately and seize the entire center with d4",
+        "eco": "C25",
+        "frequencyNote": "Common reply from 1...e5 players dodging 2...Nf6",
+        "moves": [
+          "e4",
+          "e5",
+          "Nc3",
+          "Bc5",
+          "Nf3",
+          "d6",
+          "Na4",
+          "Bb6",
+          "Nxb6",
+          "axb6",
+          "d4"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. Na4! Wins the bishop pair cleanly and prepares a commanding d4 central break.",
+            "cosmicCue": "Hunt down the c5 bishop."
+          },
+          {
+            "ply": 10,
+            "plan": "6. d4! Blows open the center for your two bishops.",
+            "cosmicCue": "Open the center for the bishop pair."
+          }
+        ]
+      },
+      {
+        "id": "vienna-max-lange-g3",
+        "title": "Positional Vienna (2...Nc6 3. g3 — Fianchetto Setup)",
+        "subtitle": "Build a rock-solid Botvinnik/Dragon formation with Bg2, Nge2, O-O, and a well-timed f4",
+        "eco": "C25",
+        "frequencyNote": "Reliable positional weapon when Black plays 2...Nc6",
+        "moves": [
+          "e4",
+          "e5",
+          "Nc3",
+          "Nc6",
+          "g3",
+          "Bc5",
+          "Bg2",
+          "Nf6",
+          "Nge2",
+          "d6",
+          "O-O",
+          "O-O",
+          "d3"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. g3! Launches a reversed Dragon fianchetto keeping f4 ready for later.",
+            "cosmicCue": "Charge the g2 diagonal."
+          },
+          {
+            "ply": 8,
+            "plan": "5. Nge2! Leaves the f-pawn unblocked so f4 comes with full force after O-O.",
+            "cosmicCue": "Keep the f-file clear for ignition."
           }
         ]
       }
@@ -4675,6 +5493,101 @@
             ]
           }
         ]
+      },
+      {
+        "id": "englund-refused-2d5",
+        "title": "Refused: 2. d5 Advance — Instant ...Bc5 & ...f5!",
+        "subtitle": "When White declines with 2. d5, develop ...Bc5 and blast open the f-file with ...f5!",
+        "eco": "A40",
+        "frequencyNote": "Common cautious response from 1. d4 players refusing the gambit",
+        "moves": [
+          "d4",
+          "e5",
+          "d5",
+          "Bc5",
+          "Nc3",
+          "d6",
+          "e4",
+          "f5",
+          "exf5",
+          "Bxf5"
+        ],
+        "annotations": [
+          {
+            "ply": 3,
+            "plan": "2...Bc5! Claims the a7–g1 diagonal immediately while White's pawn on d5 blocks their own pieces.",
+            "cosmicCue": "Target f2 immediately."
+          },
+          {
+            "ply": 7,
+            "plan": "4...f5! Counter-gambit style strike tearing open the f-file for active piece play.",
+            "cosmicCue": "Open the f-file with ...f5!"
+          }
+        ]
+      },
+      {
+        "id": "englund-refused-2nf3",
+        "title": "Refused: 2. Nf3 / 2. e3 — Equalize with ...d5!",
+        "subtitle": "If White skips 2. dxe5, recapture center control with ...exd4 and ...d5 for easy development",
+        "eco": "A40",
+        "frequencyNote": "Frequent move when White stays on autopilot",
+        "moves": [
+          "d4",
+          "e5",
+          "Nf3",
+          "exd4",
+          "Nxd4",
+          "d5",
+          "Nc3",
+          "Nf6",
+          "Bg5",
+          "Be7"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...d5! Seizes instant central space and opens both bishops smoothly.",
+            "cosmicCue": "Take the center with ...d5."
+          },
+          {
+            "ply": 9,
+            "plan": "5...Be7! Breaks the pin and prepares ...O-O and ...c5 with full equality.",
+            "cosmicCue": "Castle safely and strike ...c5."
+          }
+        ]
+      },
+      {
+        "id": "englund-bg5-qb4",
+        "title": "Against 4. Bg5 — The 4...Qb4+ Queenside Raid",
+        "subtitle": "Punish 4. Bg5 immediately with 4...Qb4+, snapping off b2 and dominating the queenside",
+        "eco": "A40",
+        "frequencyNote": "Very frequent club reaction trying to attack Black's e7 queen",
+        "moves": [
+          "d4",
+          "e5",
+          "dxe5",
+          "Nc6",
+          "Nf3",
+          "Qe7",
+          "Bg5",
+          "Qb4+",
+          "Nbd2",
+          "Qxb2",
+          "Rb1",
+          "Qa3"
+        ],
+        "annotations": [
+          {
+            "ply": 7,
+            "plan": "4...Qb4+! Checks White's king and forks the undefended b2 pawn immediately.",
+            "cosmicCue": "Fork the king and b2 with 4...Qb4+!"
+          },
+          {
+            "ply": 9,
+            "plan": "5...Qxb2! Regains your gambit pawn cleanly while shattering White's queenside structure.",
+            "cosmicCue": "Snatch b2 and own the queenside."
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -4915,6 +5828,107 @@
             "plan": "d4 opens the center immediately while Black's king is still uncastled."
           }
         ]
+      },
+      {
+        "id": "ruy-classical-bc5",
+        "title": "Against Classical Defense (3...Bc5) — c3 & d4!",
+        "subtitle": "Meet 3...Bc5 with 4. c3 and 5. d4! to build a thunderous center with tempo on the bishop",
+        "eco": "C64",
+        "frequencyNote": "Frequent club response avoiding 3...a6",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bb5",
+          "Bc5",
+          "c3",
+          "Nf6",
+          "O-O",
+          "O-O",
+          "d4",
+          "Bb6"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. c3! Prepares d4 immediately, gaining time against Black's c5 bishop.",
+            "cosmicCue": "Prep the d4 central punch."
+          },
+          {
+            "ply": 10,
+            "plan": "6. d4! Seizes the center cleanly while keeping e4 and b5 active.",
+            "cosmicCue": "Seize the center with d4!"
+          }
+        ]
+      },
+      {
+        "id": "ruy-schliemann-f5",
+        "title": "Crushing the Schliemann Gambit (3...f5)",
+        "subtitle": "Calmly play 4. Nc3! — ignore the f5 bait, control the center, and punish Black's weakened king",
+        "eco": "C63",
+        "frequencyNote": "Dangerous blitz gambit — 4. Nc3! is White's cleanest refutation",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bb5",
+          "f5",
+          "Nc3",
+          "fxe4",
+          "Nxe4",
+          "d5",
+          "Nxe5",
+          "dxe4",
+          "Nxc6"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. Nc3! Sidesteps all of Black's 4. exf5 traps while developing fast.",
+            "cosmicCue": "Develop calmly — ignore f5."
+          },
+          {
+            "ply": 10,
+            "plan": "6. Nxe5! Opens tactics straight toward Black's uncastled king and weak light squares.",
+            "cosmicCue": "Counter-strike e5 immediately!"
+          }
+        ]
+      },
+      {
+        "id": "ruy-steinitz-deferred",
+        "title": "Against Deferred Steinitz (3...a6 4. Ba4 d6)",
+        "subtitle": "Build the classic c3 + d4 center cleanly while Black's dark-squared bishop stays cramped",
+        "eco": "C71",
+        "frequencyNote": "Solid club favorite trying to keep the position closed",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "Bb5",
+          "a6",
+          "Ba4",
+          "d6",
+          "c3",
+          "Bd7",
+          "d4",
+          "Nf6",
+          "O-O"
+        ],
+        "annotations": [
+          {
+            "ply": 8,
+            "plan": "5. c3! Opens the c2 retreat square and sets up an unstoppable d4 expansion.",
+            "cosmicCue": "Prepare c3 + d4 dominance."
+          },
+          {
+            "ply": 10,
+            "plan": "6. d4! Claims a spacious center and puts immediate pressure on Black's cramped setup.",
+            "cosmicCue": "Expand in the center."
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -5145,6 +6159,105 @@
             "ply": 11,
             "plan": "Bg4 activates the bishop outside the pawn chain before playing ...e6.",
             "isCritical": true
+          }
+        ]
+      },
+      {
+        "id": "caro-two-knights",
+        "title": "Against Two Knights Attack (2. Nc3 d5 3. Nf3)",
+        "subtitle": "Pin cleanly with 3...Bg4! — trade on f3 if kicked, then build an unbreakable light-squared fortress",
+        "eco": "B11",
+        "frequencyNote": "Very popular club weapon against the Caro-Kann",
+        "moves": [
+          "e4",
+          "c6",
+          "Nc3",
+          "d5",
+          "Nf3",
+          "Bg4",
+          "h3",
+          "Bxf3",
+          "Qxf3",
+          "e6",
+          "d4",
+          "Nf6"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...Bg4! Pins f3 immediately — if White plays h3, happily trade ...Bxf3 and lock down the light squares.",
+            "cosmicCue": "Pin f3 before closing with ...e6."
+          },
+          {
+            "ply": 9,
+            "plan": "5...e6! Solid triangle with zero weaknesses — follow with ...Nf6, ...Qb6, and ...c5.",
+            "cosmicCue": "Seal the fortress and pressure d4."
+          }
+        ]
+      },
+      {
+        "id": "caro-fantasy-3f3",
+        "title": "Crushing the Fantasy Variation (3. f3)",
+        "subtitle": "Take 3...dxe4! and blow open the center immediately with 4...e5! punishing White's weakened kingside",
+        "eco": "B12",
+        "frequencyNote": "Sharp aggressive try by 1. e4 players",
+        "moves": [
+          "e4",
+          "c6",
+          "d4",
+          "d5",
+          "f3",
+          "dxe4",
+          "fxe4",
+          "e5",
+          "Nf3",
+          "Bg4",
+          "Bc4",
+          "Nd7"
+        ],
+        "annotations": [
+          {
+            "ply": 7,
+            "plan": "4...e5! Immediately attacks White's overextended center and opens the h4–e1 diagonal.",
+            "cosmicCue": "Strike back immediately with ...e5!"
+          },
+          {
+            "ply": 11,
+            "plan": "6...Nd7! Guards f6/e5 solidly and keeps full counterplay against d4.",
+            "cosmicCue": "Defend e5 and mobilize smoothly."
+          }
+        ]
+      },
+      {
+        "id": "caro-panov-c4",
+        "title": "Against Panov-Botvinnik Attack (4. c4)",
+        "subtitle": "Develop actively with ...Nf6, ...e6, and ...Bb4! to blockade White's isolated d4 pawn",
+        "eco": "B14",
+        "frequencyNote": "White's sharpest central push after 3. exd5 cxd5",
+        "moves": [
+          "e4",
+          "c6",
+          "d4",
+          "d5",
+          "exd5",
+          "cxd5",
+          "c4",
+          "Nf6",
+          "Nc3",
+          "e6",
+          "Nf3",
+          "Bb4"
+        ],
+        "annotations": [
+          {
+            "ply": 7,
+            "plan": "4...Nf6! Fights immediately for the d5 blockade square.",
+            "cosmicCue": "Control d5 first."
+          },
+          {
+            "ply": 11,
+            "plan": "6...Bb4! Pins c3, prepares fast ...O-O, and leaves White stuck with an isolated d-pawn.",
+            "cosmicCue": "Pin c3 and castle smoothly."
           }
         ]
       }
@@ -5836,6 +6949,113 @@
             ]
           }
         ]
+      },
+      {
+        "id": "kid-four-pawns-attack",
+        "title": "Crushing the Four Pawns Attack (5. f4)",
+        "subtitle": "Castle fast and shred White's overextended four-pawn center with 6...c5! and 7...e6!",
+        "eco": "E77",
+        "frequencyNote": "White's most ambitious & double-edged setup against the KID",
+        "moves": [
+          "d4",
+          "Nf6",
+          "c4",
+          "g6",
+          "Nc3",
+          "Bg7",
+          "e4",
+          "d6",
+          "f4",
+          "O-O",
+          "Nf3",
+          "c5",
+          "d5",
+          "e6"
+        ],
+        "annotations": [
+          {
+            "ply": 11,
+            "plan": "6...c5! Against the Four Pawns Attack, strike immediately with ...c5 (not ...e5) to shatter White's center!",
+            "cosmicCue": "Shatter the 4-pawn wall with ...c5!"
+          },
+          {
+            "ply": 13,
+            "plan": "7...e6! Opens the e-file against White's uncastled king.",
+            "cosmicCue": "Rip open the e-file."
+          }
+        ]
+      },
+      {
+        "id": "kid-averbakh-bg5",
+        "title": "Against Averbakh System (5. Be2 O-O 6. Bg5)",
+        "subtitle": "Sidestep the pin with 6...Na6! and strike ...e5! anyway once the knight covers c7 and c5",
+        "eco": "E73",
+        "frequencyNote": "Dangerous positional try preventing 6...e5 directly",
+        "moves": [
+          "d4",
+          "Nf6",
+          "c4",
+          "g6",
+          "Nc3",
+          "Bg7",
+          "e4",
+          "d6",
+          "Be2",
+          "O-O",
+          "Bg5",
+          "Na6",
+          "Qd2",
+          "e5"
+        ],
+        "annotations": [
+          {
+            "ply": 11,
+            "plan": "6...Na6! Flexible modern move preparing ...e5 or ...Qe8 without weakening your dark squares.",
+            "cosmicCue": "Stage ...Na6 and keep ...e5 alive."
+          },
+          {
+            "ply": 13,
+            "plan": "7...e5! Claims the center immediately with dynamic kingside counterplay.",
+            "cosmicCue": "Launch ...e5!"
+          }
+        ]
+      },
+      {
+        "id": "kid-petrosian-d5",
+        "title": "Against Petrosian System (7. d5)",
+        "subtitle": "Clamp down on White's queenside with 7...a5! and land a monster knight on c5!",
+        "eco": "E92",
+        "frequencyNote": "Classic positional clamp by White closing the center early",
+        "moves": [
+          "d4",
+          "Nf6",
+          "c4",
+          "g6",
+          "Nc3",
+          "Bg7",
+          "e4",
+          "d6",
+          "Nf3",
+          "O-O",
+          "Be2",
+          "e5",
+          "d5",
+          "a5",
+          "O-O",
+          "Na6"
+        ],
+        "annotations": [
+          {
+            "ply": 13,
+            "plan": "7...a5! Freezes White's b4 expansion and guarantees your knight an eternal outpost on c5.",
+            "cosmicCue": "Anchor the c5 outpost with ...a5!"
+          },
+          {
+            "ply": 15,
+            "plan": "8...Na6! Heads straight to c5 before you launch ...Ne8 and ...f5!",
+            "cosmicCue": "Route ...Na6–c5, then storm ...f5!"
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -6224,6 +7444,108 @@
             ]
           }
         ]
+      },
+      {
+        "id": "scotch-malaniuk-qh4",
+        "title": "Against 4...Qh4 (Steinitz / Malaniuk Line)",
+        "subtitle": "Defend e4 with 5. Nc3!, ignore the early queen sortie, and counter-attack c7 with 7. Nb5!",
+        "eco": "C45",
+        "frequencyNote": "Sharp tricky line trying to win the e4 pawn",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "d4",
+          "exd4",
+          "Nxd4",
+          "Qh4",
+          "Nc3",
+          "Bb4",
+          "Be2",
+          "Qxe4",
+          "Nb5"
+        ],
+        "annotations": [
+          {
+            "ply": 10,
+            "plan": "6. Be2! Calmly sacrifice the e4 pawn — taking it walks into massive development lead and c7 threats!",
+            "cosmicCue": "Bait e4 and open the e-file."
+          },
+          {
+            "ply": 12,
+            "plan": "7. Nb5! Threatening Nxc7+ forking king and rook while Black's pieces sleep on rank 8.",
+            "cosmicCue": "Invade c7 with Nb5!"
+          }
+        ]
+      },
+      {
+        "id": "scotch-bb4-check",
+        "title": "Against 4...Bb4+ Check — c3 & Be3 Dominance",
+        "subtitle": "Block with tempo via 5. c3! and build a super-solid central fortress",
+        "eco": "C45",
+        "frequencyNote": "Common club sideline trying to trade pieces",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "d4",
+          "exd4",
+          "Nxd4",
+          "Bb4+",
+          "c3",
+          "Bc5",
+          "Be3",
+          "Bb6",
+          "Bc4"
+        ],
+        "annotations": [
+          {
+            "ply": 8,
+            "plan": "5. c3! Kicks the bishop back while reinforcing d4 solidly.",
+            "cosmicCue": "Gain a tempo with c3!"
+          },
+          {
+            "ply": 12,
+            "plan": "7. Bc4! Active piece placement ready for O-O and f4.",
+            "cosmicCue": "Mobilize all pieces toward f7."
+          }
+        ]
+      },
+      {
+        "id": "scotch-goring-gambit",
+        "title": "Göring Gambit (4. c3!)",
+        "subtitle": "Offer a pawn on move 4 to unleash lightning-fast Nc3, Bc4, O-O, and unstoppable open lines",
+        "eco": "C44",
+        "frequencyNote": "Electrifying blitz & rapid gambit sister to the Scotch",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nc6",
+          "d4",
+          "exd4",
+          "c3",
+          "dxc3",
+          "Nxc3",
+          "Bb4",
+          "Bc4",
+          "d6",
+          "O-O"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. c3! Sacrifices a pawn for two wide-open diagonals and massive development lead.",
+            "cosmicCue": "Ignite the Göring Gambit!"
+          },
+          {
+            "ply": 12,
+            "plan": "7. O-O! Ready for Qb3 and Nd5 with fierce pressure on f7 and b4.",
+            "cosmicCue": "Castle and aim Qb3 at f7."
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -6592,6 +7914,106 @@
             ]
           }
         ]
+      },
+      {
+        "id": "english-four-knights",
+        "title": "Four Knights English (1...e5 2. Nc3 Nf6 3. Nf3 Nc6)",
+        "subtitle": "Fianchetto g3 + Bg2 and pressure Black's center smoothly from the long diagonal",
+        "eco": "A28",
+        "frequencyNote": "Most frequent GM main line against 1...e5",
+        "moves": [
+          "c4",
+          "e5",
+          "Nc3",
+          "Nf6",
+          "Nf3",
+          "Nc6",
+          "g3",
+          "Bb4",
+          "Bg2",
+          "O-O",
+          "O-O",
+          "e4",
+          "Ng5"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. g3! Launches the classic English fianchetto targeting d5 and b7.",
+            "cosmicCue": "Activate the g2 diagonal."
+          },
+          {
+            "ply": 12,
+            "plan": "7. Ng5! Attacks Black's overextended e4 pawn immediately.",
+            "cosmicCue": "Strike back at e4!"
+          }
+        ]
+      },
+      {
+        "id": "english-anglo-indian-e4",
+        "title": "Anglo-Indian Mikenas Attack (1...Nf6 2. Nc3 e6 3. e4!)",
+        "subtitle": "Seize the whole center with 3. e4! and punish 3...d5 with 4. e5! wrecking Black's kingside",
+        "eco": "A18",
+        "frequencyNote": "Kasparov's favorite sharp weapon against 1...Nf6 2...e6",
+        "moves": [
+          "c4",
+          "Nf6",
+          "Nc3",
+          "e6",
+          "e4",
+          "d5",
+          "e5",
+          "d4",
+          "exf6",
+          "dxc3",
+          "bxc3",
+          "Qxf6",
+          "d4"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. e4! Forces Black into sharp tactical territory if they try ...d5.",
+            "cosmicCue": "Grab the center with 3. e4!"
+          },
+          {
+            "ply": 12,
+            "plan": "7. d4! Huge central pawn duo, open b-file, and commanding space advantage.",
+            "cosmicCue": "Cement the central fortress."
+          }
+        ]
+      },
+      {
+        "id": "english-vs-e6-qgd",
+        "title": "Against 1...e6 — Clean Transposition to d4 + Bf4",
+        "subtitle": "Meet 1...e6 2...d5 with d4, Nf3, and Bf4 for an ultra-harmonious Queen's Gambit structure",
+        "eco": "D37",
+        "frequencyNote": "Common solid response from 1...d5 players",
+        "moves": [
+          "c4",
+          "e6",
+          "Nc3",
+          "d5",
+          "d4",
+          "Nf6",
+          "Nf3",
+          "Be7",
+          "Bf4",
+          "O-O",
+          "e3"
+        ],
+        "annotations": [
+          {
+            "ply": 8,
+            "plan": "5. Bf4! Develops your dark-squared bishop actively outside the pawn chain before e3.",
+            "cosmicCue": "Deploy Bf4 outside the chain."
+          },
+          {
+            "ply": 10,
+            "plan": "6. e3! Rock-solid setup ready for Rc1, Bd3, and O-O.",
+            "cosmicCue": "Complete the classical harmony."
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -6902,6 +8324,109 @@
             ]
           }
         ]
+      },
+      {
+        "id": "petrov-cochrane-gambit",
+        "title": "Refuting the Cochrane Gambit (4. Nxf7?!)",
+        "subtitle": "Accept the knight calmly, stabilize with ...c5 and ...Be6, and convert your extra piece!",
+        "eco": "C42",
+        "frequencyNote": "Wild blitz sacrifice trying to drag Black's king out",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Nxe5",
+          "d6",
+          "Nxf7",
+          "Kxf7",
+          "Nc3",
+          "c5",
+          "Bc4+",
+          "Be6",
+          "Bxe6+",
+          "Kxe6"
+        ],
+        "annotations": [
+          {
+            "ply": 9,
+            "plan": "5...c5! Clamps down on d4 immediately so White cannot blow open the center.",
+            "cosmicCue": "Clamp d4 with ...c5!"
+          },
+          {
+            "ply": 11,
+            "plan": "6...Be6! Trade off White's most dangerous attacking bishop — your king is completely safe on e6/f7.",
+            "cosmicCue": "Trade off the c4 attacker."
+          }
+        ]
+      },
+      {
+        "id": "petrov-three-knights-3nc3",
+        "title": "Against 3. Nc3 — Active 3...Bb4! Pin",
+        "subtitle": "Don't fall asleep in a symmetrical Four Knights — pin immediately with 3...Bb4!",
+        "eco": "C42",
+        "frequencyNote": "Most common move when White avoids 3. Nxe5",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Nc3",
+          "Bb4",
+          "Nxe5",
+          "O-O",
+          "Be2",
+          "Re8",
+          "Nd3",
+          "Bxc3",
+          "dxc3",
+          "Nxe4"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...Bb4! Takes the initiative immediately instead of allowing a boring symmetry.",
+            "cosmicCue": "Pin c3 and seize the initiative."
+          },
+          {
+            "ply": 13,
+            "plan": "7...Nxe4! Regains the pawn cleanly with superior structure.",
+            "cosmicCue": "Win back e4 cleanly."
+          }
+        ]
+      },
+      {
+        "id": "petrov-italian-3bc4",
+        "title": "Against 3. Bc4 (Urusov Gambit) — Solid 5...f6!",
+        "subtitle": "Snatch 3...Nxe4! and neutralize every f7 sacrifice forever with the golden 5...f6!",
+        "eco": "C42",
+        "frequencyNote": "Popular gambit sideline against Petrov players",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Bc4",
+          "Nxe4",
+          "Nc3",
+          "Nxc3",
+          "dxc3",
+          "f6",
+          "O-O",
+          "Nc6"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...Nxe4! Take the central pawn right away.",
+            "cosmicCue": "Grab e4 cleanly."
+          },
+          {
+            "ply": 9,
+            "plan": "5...f6! Blunts White's c4 bishop completely and stays a clean pawn ahead.",
+            "cosmicCue": "Raise the f6 shield."
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -7199,6 +8724,105 @@
                 "color": "best"
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "dutch-vs-staunton-2e4",
+        "title": "Defusing the Staunton Gambit (2. e4!)",
+        "subtitle": "Accept 2...fxe4, develop ...Nf6 + ...Nc6, and tuck your knight into ...Nf7 to stay a healthy pawn up",
+        "eco": "A83",
+        "frequencyNote": "White's sharpest anti-Dutch gambit on move 2",
+        "moves": [
+          "d4",
+          "f5",
+          "e4",
+          "fxe4",
+          "Nc3",
+          "Nf6",
+          "Bg5",
+          "Nc6",
+          "d5",
+          "Ne5",
+          "Qd4",
+          "Nf7"
+        ],
+        "annotations": [
+          {
+            "ply": 7,
+            "plan": "4...Nc6! Active defense — welcomes 5. d5 because ...Ne5–f7 defends everything solidly.",
+            "cosmicCue": "Counter-develop with ...Nc6."
+          },
+          {
+            "ply": 11,
+            "plan": "6...Nf7! Kicks the g5 bishop and guards e5/g5 while staying a clean pawn ahead.",
+            "cosmicCue": "Consolidate on f7."
+          }
+        ]
+      },
+      {
+        "id": "dutch-vs-hopton-bg5",
+        "title": "Against Hopton Attack (2. Bg5)",
+        "subtitle": "Stay calm with 2...g6! and 3...Bg7, then hit back with ...d5 and ...Nh6!",
+        "eco": "A80",
+        "frequencyNote": "Tricky sideline trying to lure ...h6 / ...g5 weaknesses",
+        "moves": [
+          "d4",
+          "f5",
+          "Bg5",
+          "g6",
+          "Nc3",
+          "Bg7",
+          "e4",
+          "fxe4",
+          "Nxe4",
+          "d5",
+          "Nc3",
+          "Nh6"
+        ],
+        "annotations": [
+          {
+            "ply": 3,
+            "plan": "2...g6! Don't weaken your kingside with ...h6? — simply fianchetto into Leningrad harmony!",
+            "cosmicCue": "Stay cool with ...g6 and ...Bg7."
+          },
+          {
+            "ply": 9,
+            "plan": "5...d5! Seizes central space with tempo on White's e4 knight.",
+            "cosmicCue": "Strike back with ...d5!"
+          }
+        ]
+      },
+      {
+        "id": "dutch-vs-2nc3-stonewall",
+        "title": "Against 2. Nc3 — Instant Stonewall ...d5!",
+        "subtitle": "When White blocks their c-pawn with 2. Nc3, claim d5 immediately and cruise into a dream Stonewall",
+        "eco": "A80",
+        "frequencyNote": "Common anti-Dutch move from Jobava & aggressive players",
+        "moves": [
+          "d4",
+          "f5",
+          "Nc3",
+          "Nf6",
+          "Bg5",
+          "d5",
+          "e3",
+          "e6",
+          "Nf3",
+          "Be7",
+          "Bd3",
+          "O-O"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...d5! Stops e4 cold and locks in an ideal Stonewall since White can't play c4!",
+            "cosmicCue": "Drop the Stonewall immediately."
+          },
+          {
+            "ply": 11,
+            "plan": "6...O-O! Smooth development with ...Ne4 and ...c5 coming next.",
+            "cosmicCue": "Castle and seize e4."
           }
         ]
       }
@@ -7503,6 +9127,105 @@
             ]
           }
         ]
+      },
+      {
+        "id": "scandy-icelandic-gambit",
+        "title": "Icelandic-Palme Gambit (2...Nf6 3. c4 e6!)",
+        "subtitle": "Punish greedy 3. c4 with 3...e6! sacrificing a pawn for blazing development and ...Bb4+ checks",
+        "eco": "B01",
+        "frequencyNote": "Super-venomous blitz weapon when White tries to cling to d5",
+        "moves": [
+          "e4",
+          "d5",
+          "exd5",
+          "Nf6",
+          "c4",
+          "e6",
+          "dxe6",
+          "Bxe6",
+          "Nf3",
+          "Nc6",
+          "d4",
+          "Bb4+"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...e6! The Icelandic Gambit — rip open the center while White's king is stuck on e1.",
+            "cosmicCue": "Ignite the Icelandic Gambit!"
+          },
+          {
+            "ply": 11,
+            "plan": "6...Bb4+! Rapid development with ...Qe7 and ...O-O-O unleashing massive pressure on d4.",
+            "cosmicCue": "Check on b4 and castle long!"
+          }
+        ]
+      },
+      {
+        "id": "scandy-declined-2nc3",
+        "title": "Declined Scandinavian (2. Nc3 d4!)",
+        "subtitle": "When White declines 2. exd5 with 2. Nc3, push 2...d4! immediately and seize the whole board",
+        "eco": "B01",
+        "frequencyNote": "Frequent club mistake when White avoids taking on d5",
+        "moves": [
+          "e4",
+          "d5",
+          "Nc3",
+          "d4",
+          "Nce2",
+          "e5",
+          "Ng3",
+          "Be6",
+          "Nf3",
+          "f6"
+        ],
+        "annotations": [
+          {
+            "ply": 3,
+            "plan": "2...d4! Gains instant space and tempo against White's c3 knight.",
+            "cosmicCue": "Kick the knight with 2...d4!"
+          },
+          {
+            "ply": 5,
+            "plan": "3...e5! Locks down a massive central wedge with effortless piece play.",
+            "cosmicCue": "Cement the center with ...e5!"
+          }
+        ]
+      },
+      {
+        "id": "scandy-classic-qd8",
+        "title": "Ultra-Solid 3...Qd8 Classical Retreat",
+        "subtitle": "Tuck the queen safely home, develop ...Bf5/...Bg4 outside the pawn chain, and stay rock-solid",
+        "eco": "B01",
+        "frequencyNote": "Zero-risk retreat favored by GM Sergei Tiviakov",
+        "moves": [
+          "e4",
+          "d5",
+          "exd5",
+          "Qxd5",
+          "Nc3",
+          "Qd8",
+          "d4",
+          "Nf6",
+          "Nf3",
+          "Bg4",
+          "h3",
+          "Bxf3",
+          "Qxf3",
+          "c6"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...Qd8! Denies White any further tempos on your queen — now play a super-clean Caro-Kann.",
+            "cosmicCue": "Retreat safely and deny all tempos."
+          },
+          {
+            "ply": 13,
+            "plan": "7...c6! Guards b7 and prepares ...e6, ...Be7, and ...O-O with total solidity.",
+            "cosmicCue": "Seal the queenside with ...c6."
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -7800,6 +9523,108 @@
                 "color": "best"
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "catalan-open-5qa4",
+        "title": "Open Catalan — Instant 5. Qa4+ Recapture",
+        "subtitle": "Win back the c4 pawn immediately with check while keeping your monster g2 diagonal",
+        "eco": "E04",
+        "frequencyNote": "Most direct practical way to recover c4 in the Open Catalan",
+        "moves": [
+          "d4",
+          "Nf6",
+          "c4",
+          "e6",
+          "g3",
+          "d5",
+          "Bg2",
+          "dxc4",
+          "Qa4+",
+          "Nbd7",
+          "Qxc4",
+          "a6",
+          "Nf3"
+        ],
+        "annotations": [
+          {
+            "ply": 8,
+            "plan": "5. Qa4+! Immediately recovers the c4 pawn with check — zero gambit risk!",
+            "cosmicCue": "Reclaim c4 with check."
+          },
+          {
+            "ply": 12,
+            "plan": "7. Nf3! Smooth development, ready for O-O, Rd1, and Nc3.",
+            "cosmicCue": "Develop smoothly with the better center."
+          }
+        ]
+      },
+      {
+        "id": "catalan-slav-triangle",
+        "title": "Against Solid Slav ...c6 Wall",
+        "subtitle": "Stay patient with Nf3, O-O, Qc2, and e4! to pry open the long diagonal",
+        "eco": "E06",
+        "frequencyNote": "Black's most solid setup trying to blunt Bg2",
+        "moves": [
+          "d4",
+          "Nf6",
+          "c4",
+          "e6",
+          "g3",
+          "d5",
+          "Bg2",
+          "c6",
+          "Nf3",
+          "Be7",
+          "O-O",
+          "O-O",
+          "Qc2"
+        ],
+        "annotations": [
+          {
+            "ply": 8,
+            "plan": "5. Nf3! Protects d4 and prepares rapid castling before launching e4 or Nbd2.",
+            "cosmicCue": "Develop smoothly and prep e4."
+          },
+          {
+            "ply": 12,
+            "plan": "7. Qc2! Controls e4 and prepares Nbd2 + e4 to blow open the g2 bishop's diagonal.",
+            "cosmicCue": "Take control of the e4 break."
+          }
+        ]
+      },
+      {
+        "id": "catalan-punish-b5",
+        "title": "Punishing Greedy 5...b5? Pawn-Grab",
+        "subtitle": "Black tries to cling to c4 with ...b5? — strike immediately with 6. Ne5! threatening Bxa8!",
+        "eco": "E04",
+        "frequencyNote": "Classic club blunder against the Open Catalan!",
+        "moves": [
+          "d4",
+          "Nf6",
+          "c4",
+          "e6",
+          "g3",
+          "d5",
+          "Bg2",
+          "dxc4",
+          "Nf3",
+          "b5",
+          "Ne5",
+          "Nd5",
+          "O-O"
+        ],
+        "annotations": [
+          {
+            "ply": 10,
+            "plan": "6. Ne5! Discovers your g2 bishop straight onto Black's undefended a8 rook!",
+            "cosmicCue": "Spring the a8 diagonal ambush!"
+          },
+          {
+            "ply": 12,
+            "plan": "7. O-O! Follow with a4 and Nc3 tearing Black's overextended queenside to shreds.",
+            "cosmicCue": "Undermine b5 with a4 next!"
           }
         ]
       }
@@ -8123,6 +9948,105 @@
             ]
           }
         ]
+      },
+      {
+        "id": "kg-vs-fischer-d6",
+        "title": "Against Fischer Defense (3...d6) — Strike 4. d4 & h4!",
+        "subtitle": "Meet Bobby Fischer's solid 3...d6 with 4. d4! and 5. h4! to crack open the kingside",
+        "eco": "C34",
+        "frequencyNote": "Black's most respected defensive system against 3. Nf3",
+        "moves": [
+          "e4",
+          "e5",
+          "f4",
+          "exf4",
+          "Nf3",
+          "d6",
+          "d4",
+          "g5",
+          "h4",
+          "g4",
+          "Ng1",
+          "Bh6",
+          "Nc3"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. d4! Claims the entire center while Black hasn't pushed ...g5 yet.",
+            "cosmicCue": "Seize the center with 4. d4!"
+          },
+          {
+            "ply": 8,
+            "plan": "5. h4! Immediately undermines Black's g5 pawn chain before they can consolidate.",
+            "cosmicCue": "Crack the g5 chain with h4!"
+          }
+        ]
+      },
+      {
+        "id": "kg-bishops-gambit-bc4",
+        "title": "Bishop's Gambit (3. Bc4!)",
+        "subtitle": "Bypass 3. Nf3 theory completely — develop Bc4 eyeing f7 and welcome 3...Qh4+ with Kf1!",
+        "eco": "C33",
+        "frequencyNote": "Classic romantic alternative dodging the Fischer Defense",
+        "moves": [
+          "e4",
+          "e5",
+          "f4",
+          "exf4",
+          "Bc4",
+          "Nf6",
+          "Nc3",
+          "c6",
+          "Qf3",
+          "d5",
+          "exd5",
+          "Bd6"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. Bc4! Eyes f7 immediately — if Black plays 3...Qh4+, 4. Kf1! gains huge tempos with Nf3 next.",
+            "cosmicCue": "Target f7 with 3. Bc4!"
+          },
+          {
+            "ply": 8,
+            "plan": "5. Qf3! Presses straight down the f-file toward f4 and f7.",
+            "cosmicCue": "Double up on f4 and f7."
+          }
+        ]
+      },
+      {
+        "id": "kg-declined-nc6",
+        "title": "Against 2...Nc6 — Rapid Bc4 & O-O Pressure",
+        "subtitle": "Develop Nf3, Bc4, O-O, and d3 to dominate the half-open f-file effortlessly",
+        "eco": "C30",
+        "frequencyNote": "Frequent casual decline by 1...e5 players",
+        "moves": [
+          "e4",
+          "e5",
+          "f4",
+          "Nc6",
+          "Nf3",
+          "d6",
+          "Bc4",
+          "Bg4",
+          "O-O",
+          "Nf6",
+          "d3"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. Bc4! Claims the a2–g8 diagonal and prepares fast castling.",
+            "cosmicCue": "Aim straight at f7."
+          },
+          {
+            "ply": 8,
+            "plan": "5. O-O! Activates your f1 rook down the f-file with a nagging attack.",
+            "cosmicCue": "Activate the f1 rook."
+          }
+        ]
       }
     ],
     "counterGuide": [
@@ -8393,6 +10317,105 @@
                 "color": "best"
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "reti-accepted-dxc4",
+        "title": "Réti Gambit Accepted (2...dxc4) — 3. e3 & Bxc4!",
+        "subtitle": "Win back c4 smoothly with e3 + Bxc4 and enjoy a huge central majority and rapid castling",
+        "eco": "A09",
+        "frequencyNote": "Common reaction when Black captures on c4",
+        "moves": [
+          "Nf3",
+          "d5",
+          "c4",
+          "dxc4",
+          "e3",
+          "Nf6",
+          "Bxc4",
+          "e6",
+          "O-O",
+          "c5",
+          "Qe2"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. e3! Effortlessly recaptures c4 with your bishop while opening rapid kingside development.",
+            "cosmicCue": "Reclaim c4 with tempo."
+          },
+          {
+            "ply": 10,
+            "plan": "6. Qe2! Supports d4 and Rd1 for total central control.",
+            "cosmicCue": "Prepare Rd1 and d4."
+          }
+        ]
+      },
+      {
+        "id": "reti-vs-c5-symmetrical",
+        "title": "Against 1...c5 — Symmetrical English d4 Strike",
+        "subtitle": "Meet 1...c5 with 2. c4, Nc3, e3, and 5. d4! grabbing a commanding central pawn duo",
+        "eco": "A34",
+        "frequencyNote": "Popular Sicilian-style reply to 1. Nf3",
+        "moves": [
+          "Nf3",
+          "c5",
+          "c4",
+          "Nc6",
+          "Nc3",
+          "g6",
+          "e3",
+          "Nf6",
+          "d4",
+          "cxd4",
+          "exd4",
+          "d5"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. e3! Prepares a clean d4 central breakthrough.",
+            "cosmicCue": "Stage the d4 strike."
+          },
+          {
+            "ply": 8,
+            "plan": "5. d4! Claims central space and opens both bishops immediately.",
+            "cosmicCue": "Strike d4!"
+          }
+        ]
+      },
+      {
+        "id": "reti-double-fianchetto",
+        "title": "Double Fianchetto Réti (Bg2 + Bb2 Crossfire)",
+        "subtitle": "Aim BOTH bishops straight into the heart of the board with g3/Bg2 and b3/Bb2",
+        "eco": "A07",
+        "frequencyNote": "Signature hypermodern Réti setup against solid ...c6/...e6 walls",
+        "moves": [
+          "Nf3",
+          "d5",
+          "g3",
+          "Nf6",
+          "Bg2",
+          "c6",
+          "O-O",
+          "Bf5",
+          "d3",
+          "e6",
+          "b3",
+          "Be7",
+          "Bb2"
+        ],
+        "annotations": [
+          {
+            "ply": 10,
+            "plan": "6. b3! Sets up the famous double fianchetto — both bishops slice straight through Black's center.",
+            "cosmicCue": "Prime the second laser on b2."
+          },
+          {
+            "ply": 12,
+            "plan": "7. Bb2! Follow with Nbd2, Qe2, and e4 for effortless long-term pressure.",
+            "cosmicCue": "Twin fianchetto crossfire online!"
           }
         ]
       }
