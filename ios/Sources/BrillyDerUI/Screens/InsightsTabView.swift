@@ -248,6 +248,7 @@ public struct InsightsTabView: View {
                         }
                         .padding(18)
                         .brillySurface(store.surfaceStyle, cornerRadius: 22, tint: BrillyPalette.brillyTeal)
+                        .brillyStaggeredAppear(index: 0)
 
                         // MARK: - 3. Phase Accuracy Breakdown (Always visible — clean core overview)
                         VStack(alignment: .leading, spacing: 12) {
@@ -260,6 +261,7 @@ public struct InsightsTabView: View {
                         }
                         .padding(16)
                         .brillySurface(store.surfaceStyle, cornerRadius: 20)
+                        .brillyStaggeredAppear(index: 1)
 
                         // MARK: - 4. Patterns You Miss Most (Always visible — beginner-actionable 1-Tap Train!)
                         if !adv.missedMotifs.isEmpty {

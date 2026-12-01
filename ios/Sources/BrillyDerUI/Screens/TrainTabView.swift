@@ -20,10 +20,19 @@ public struct TrainTabView: View {
 
             ScrollView {
                 VStack(spacing: 12) {
-                    // Hero Dual-Tone Brilly / Der Brand Header
+                    // Hero Dual-Tone Brilly / Der Brand Header (tap wordmark or !! / ?? pill to replay Brilliant + Blunder morph!)
                     HStack(alignment: .bottom, spacing: 10) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            BrillyWordmarkView(fontSize: 33, uppercase: false, showSlash: true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            BrillyOriginMorphWordmark(
+                                fontSize: 33,
+                                showOriginCaption: false,
+                                interactiveReplay: true,
+                                startMerged: true,
+                                alignment: .leading,
+                                replayTrigger: store.logoMorphTrigger
+                            ) {
+                                store.triggerHaptic(.move)
+                            }
                             Text(store.copy(
                                 cosmic: "Cosmic chess engine & opening coach",
                                 classic: "On-device chess engine & coach"
@@ -32,34 +41,41 @@ public struct TrainTabView: View {
                             .foregroundStyle(BrillyPalette.inkSecondary)
                         }
                         Spacer(minLength: 8)
-                        HStack(spacing: 4) {
-                            Text("!!")
-                                .font(.caption2.weight(.black))
-                                .foregroundStyle(BrillyPalette.brillyTeal)
-                            Text("/")
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.65))
-                            Text("??")
-                                .font(.caption2.weight(.black))
-                                .foregroundStyle(BrillyPalette.blunderRose)
-                        }
-                        .accessibilityHidden(true)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5)
-                        .background(
-                            Capsule()
-                                .fill(Color.white.opacity(0.06))
-                                .overlay(
-                                    Capsule().strokeBorder(
-                                        LinearGradient(
-                                            colors: [BrillyPalette.brillyTeal.opacity(0.45), BrillyPalette.blunderRose.opacity(0.45)],
-                                            startPoint: .leading,
-                                            endPoint: .trailing
-                                        ),
-                                        lineWidth: 1
+                        Button {
+                            store.logoMorphTrigger &+= 1
+                            store.triggerHaptic(.move)
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text("!!")
+                                    .font(.caption2.weight(.black))
+                                    .foregroundStyle(BrillyPalette.brillyTeal)
+                                Text("/")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.65))
+                                Text("??")
+                                    .font(.caption2.weight(.black))
+                                    .foregroundStyle(BrillyPalette.blunderRose)
+                            }
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(
+                                Capsule()
+                                    .fill(Color.white.opacity(0.06))
+                                    .overlay(
+                                        Capsule().strokeBorder(
+                                            LinearGradient(
+                                                colors: [BrillyPalette.brillyTeal.opacity(0.45), BrillyPalette.blunderRose.opacity(0.45)],
+                                                startPoint: .leading,
+                                                endPoint: .trailing
+                                            ),
+                                            lineWidth: 1
+                                        )
                                     )
-                                )
-                        )
+                            )
+                            .contentShape(Capsule())
+                        }
+                        .buttonStyle(BrillyPressScaleStyle())
+                        .accessibilityLabel("Replay Brilliant plus Blunder logo animation")
                     }
                     .padding(.top, 2)
 
@@ -142,18 +158,23 @@ public struct TrainTabView: View {
                         }
                     }
 
-                    switch activeMode {
-                    case .daily:
-                        dailyCoachBody(plan: plan)
-                    case .woodpecker:
-                        WoodpeckerCyclePanel()
-                    case .conversion:
-                        AdvantageConversionPanel()
-                    case .mistakes:
-                        MistakeDeckPanel()
-                    case .labs:
-                        TrainLabsView()
+                    Group {
+                        switch activeMode {
+                        case .daily:
+                            dailyCoachBody(plan: plan)
+                        case .woodpecker:
+                            WoodpeckerCyclePanel()
+                        case .conversion:
+                            AdvantageConversionPanel()
+                        case .mistakes:
+                            MistakeDeckPanel()
+                        case .labs:
+                            TrainLabsView()
+                        }
                     }
+                    .id(activeMode)
+                    .transition(.opacity.combined(with: .offset(y: 6)))
+                    .animation(BrillyMotion.resolve(.snappy(duration: 0.24), reduceMotion: reduceMotion), value: activeMode)
 
                     if isSimple {
                         Button {
@@ -351,11 +372,14 @@ public struct TrainTabView: View {
                             )
                         )
                 )
+                .brillySheen(cornerRadius: 16)
+                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(BrillyPressScaleStyle())
         }
         .padding(14)
         .brillySurface(store.surfaceStyle, cornerRadius: 22, tint: BrillyPalette.brillyTeal)
+        .brillyStaggeredAppear(index: 0)
 
         // MARK: - 2. 60-Second Gravity Check
         HStack(spacing: 14) {
@@ -394,6 +418,7 @@ public struct TrainTabView: View {
         }
         .padding(16)
         .brillySurface(store.surfaceStyle, cornerRadius: 20, tint: BrillyPalette.warpPurple, interactive: true)
+        .brillyStaggeredAppear(index: 1)
 
         // MARK: - 2b. Bot Arena (Play vs Bot & Bot vs Bot with Per-Bot Openings)
         VStack(alignment: .leading, spacing: 10) {
@@ -455,6 +480,7 @@ public struct TrainTabView: View {
         }
         .padding(16)
         .brillySurface(store.surfaceStyle, cornerRadius: 20, tint: BrillyPalette.brillyTeal, interactive: true)
+        .brillyStaggeredAppear(index: 2)
 
         // MARK: - 3. Quick Status Row (Tappable navigation cards)
         HStack(spacing: 12) {

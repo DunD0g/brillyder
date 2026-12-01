@@ -204,6 +204,10 @@ public struct BrillyOriginMorphWordmark: View {
     public let fontSize: CGFloat
     public let showOriginCaption: Bool
     public let interactiveReplay: Bool
+    public let startMerged: Bool
+    public let alignment: HorizontalAlignment
+    public let replayTrigger: Int
+    public let onReplay: (() -> Void)?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var morphNS
@@ -215,7 +219,7 @@ public struct BrillyOriginMorphWordmark: View {
         case merged
     }
 
-    @State private var phase: MorphPhase = .enter
+    @State private var phase: MorphPhase
     @State private var sparkExpanded: Bool = false
     @State private var sparkOpacity: Double = 0
     @State private var sequenceTask: Task<Void, Never>? = nil
@@ -223,11 +227,20 @@ public struct BrillyOriginMorphWordmark: View {
     public init(
         fontSize: CGFloat = 32,
         showOriginCaption: Bool = true,
-        interactiveReplay: Bool = true
+        interactiveReplay: Bool = true,
+        startMerged: Bool = false,
+        alignment: HorizontalAlignment = .center,
+        replayTrigger: Int = 0,
+        onReplay: (() -> Void)? = nil
     ) {
         self.fontSize = fontSize
         self.showOriginCaption = showOriginCaption
         self.interactiveReplay = interactiveReplay
+        self.startMerged = startMerged
+        self.alignment = alignment
+        self.replayTrigger = replayTrigger
+        self.onReplay = onReplay
+        _phase = State(initialValue: startMerged ? .merged : .enter)
     }
 
     private var tealGradient: LinearGradient {
@@ -259,8 +272,8 @@ public struct BrillyOriginMorphWordmark: View {
     }
 
     public var body: some View {
-        VStack(spacing: 6) {
-            ZStack {
+        VStack(alignment: alignment, spacing: 6) {
+            ZStack(alignment: alignment == .leading ? .leading : .center) {
                 // Collision spark burst when Brilliant + Blunder snap into Brilly/Der
                 Circle()
                     .strokeBorder(
@@ -410,10 +423,15 @@ public struct BrillyOriginMorphWordmark: View {
         .contentShape(Rectangle())
         .onTapGesture {
             guard interactiveReplay, !reduceMotion else { return }
+            onReplay?()
+            runMorphSequence()
+        }
+        .onChange(of: replayTrigger) { _, newValue in
+            guard newValue > 0, !reduceMotion else { return }
             runMorphSequence()
         }
         .onAppear {
-            if reduceMotion {
+            if reduceMotion || startMerged {
                 phase = .merged
             } else {
                 runMorphSequence()
@@ -435,29 +453,29 @@ public struct BrillyOriginMorphWordmark: View {
         phase = .enter
 
         sequenceTask = Task { @MainActor in
-            // 1. Slide in "!! Brilliant  +  Blunder ??"
-            try? await Task.sleep(for: .milliseconds(70))
+            // 1. Slide in "!! Brilliant  +  Blunder ??" cleanly
+            try? await Task.sleep(for: .milliseconds(80))
             guard !Task.isCancelled else { return }
-            withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
+            withAnimation(.spring(response: 0.46, dampingFraction: 0.82)) {
                 phase = .split
             }
 
-            // 2. Dim "iant" & "Blun" so "Brill" + "der" pop out clearly
-            try? await Task.sleep(for: .milliseconds(720))
+            // 2. Hold briefly so the reader clearly sees "Brilliant" + "Blunder", then dim "iant" & "Blun"
+            try? await Task.sleep(for: .milliseconds(960))
             guard !Task.isCancelled else { return }
-            withAnimation(.easeInOut(duration: 0.36)) {
+            withAnimation(.easeInOut(duration: 0.44)) {
                 phase = .highlight
             }
 
-            // 3. Snap together into "Brilly/Der" with a subtle dual-tone spark pulse
-            try? await Task.sleep(for: .milliseconds(460))
+            // 3. Snap "Brill" + "y" + "/" + "Der" together with a luminous dual-tone spark pulse
+            try? await Task.sleep(for: .milliseconds(560))
             guard !Task.isCancelled else { return }
             sparkExpanded = false
-            sparkOpacity = 0.85
-            withAnimation(.spring(response: 0.44, dampingFraction: 0.72)) {
+            sparkOpacity = 0.88
+            withAnimation(.spring(response: 0.48, dampingFraction: 0.72)) {
                 phase = .merged
             }
-            withAnimation(.easeOut(duration: 0.48)) {
+            withAnimation(.easeOut(duration: 0.52)) {
                 sparkExpanded = true
                 sparkOpacity = 0
             }

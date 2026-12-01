@@ -6,7 +6,9 @@ public struct BrillyDerRootView: View {
     @Environment(BrillyAppStore.self) private var store
     @Environment(\.requestReview) private var requestReview
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var reviewPromptTask: Task<Void, Never>? = nil
+    @State private var logoTapPop: Bool = false
 
     public init() {}
 
@@ -74,21 +76,22 @@ public struct BrillyDerRootView: View {
                     statusText: store.launchOverlayStatusText,
                     surfaceStyle: store.surfaceStyle
                 ) {
-                    withAnimation(.easeOut(duration: 0.24)) {
+                    withAnimation(.easeOut(duration: 0.28)) {
                         store.dismissLaunchOverlay()
                     }
                 }
-                .transition(.opacity)
+                .transition(.opacity.combined(with: .scale(scale: 1.03)))
                 .zIndex(99)
                 .task {
-                    try? await Task.sleep(for: .milliseconds(1200))
-                    withAnimation(.easeOut(duration: 0.28)) {
+                    let holdMs = reduceMotion ? 450 : 2500
+                    try? await Task.sleep(for: .milliseconds(holdMs))
+                    withAnimation(.easeOut(duration: 0.34)) {
                         store.dismissLaunchOverlay()
                     }
                 }
             }
         }
-        .animation(.easeOut(duration: 0.28), value: store.isShowingLaunchOverlay)
+        .animation(.easeOut(duration: 0.34), value: store.isShowingLaunchOverlay)
         // Safe-area-aware floating HUD banners
         .overlay(alignment: .top) {
             if let celebration = store.activeCelebration {
@@ -254,22 +257,38 @@ public struct BrillyDerRootView: View {
         #if os(iOS)
         ToolbarItem(placement: .topBarLeading) {
             Button {
+                let alreadyOnTrainDaily = store.selectedTab == .train && store.selectedTrainMode == .daily
                 withAnimation(.snappy) {
                     store.selectedTab = .train
                     store.selectedTrainMode = .daily
                 }
+                withAnimation(.spring(response: 0.26, dampingFraction: 0.55)) {
+                    logoTapPop = true
+                }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(alreadyOnTrainDaily ? 20 : 180))
+                    store.logoMorphTrigger &+= 1
+                    try? await Task.sleep(for: .milliseconds(220))
+                    withAnimation(.spring(response: 0.30, dampingFraction: 0.78)) {
+                        logoTapPop = false
+                    }
+                }
                 store.triggerHaptic(.move)
             } label: {
                 BrillyLogoMark(size: 30, circular: true)
+                    .scaleEffect(logoTapPop ? 1.16 : 1.0)
+                    .rotationEffect(.degrees(logoTapPop ? -8 : 0))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("BrillyDer Home")
+            .accessibilityHint("Navigates to Train and plays the Brilliant plus Blunder logo animation")
         }
         #else
         ToolbarItem(placement: .navigation) {
             Button {
                 store.selectedTab = .train
                 store.selectedTrainMode = .daily
+                store.logoMorphTrigger &+= 1
             } label: {
                 BrillyLogoMark(size: 28, circular: true)
             }
@@ -336,65 +355,100 @@ private struct BrillyLaunchTransitionOverlay: View {
     let surfaceStyle: SurfaceStyle
     let onDismiss: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulseExpanded: Bool = false
+    @State private var logoEntered: Bool = false
 
     var body: some View {
         ZStack {
             CosmicVoidBackdrop(style: surfaceStyle)
                 .ignoresSafeArea()
 
-            VStack(spacing: 18) {
+            VStack(spacing: 20) {
                 ZStack {
                     Circle()
-                        .fill(BrillyPalette.brillyTeal.opacity(pulseExpanded ? 0.16 : 0.06))
-                        .frame(width: pulseExpanded ? 116 : 86, height: pulseExpanded ? 116 : 86)
-                        .blur(radius: 12)
+                        .fill(
+                            AngularGradient(
+                                colors: [
+                                    BrillyPalette.brillyTeal.opacity(pulseExpanded ? 0.22 : 0.08),
+                                    BrillyPalette.blunderRose.opacity(pulseExpanded ? 0.16 : 0.05),
+                                    BrillyPalette.brillyTeal.opacity(pulseExpanded ? 0.22 : 0.08),
+                                ],
+                                center: .center
+                            )
+                        )
+                        .frame(width: pulseExpanded ? 124 : 90, height: pulseExpanded ? 124 : 90)
+                        .blur(radius: 14)
 
                     Circle()
-                        .strokeBorder(BrillyPalette.brillyTeal.opacity(pulseExpanded ? 0.45 : 0.15), lineWidth: 1.5)
-                        .frame(width: pulseExpanded ? 96 : 78, height: pulseExpanded ? 96 : 78)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [
+                                    BrillyPalette.brillyTeal.opacity(pulseExpanded ? 0.55 : 0.18),
+                                    BrillyPalette.blunderRose.opacity(pulseExpanded ? 0.45 : 0.15),
+                                ],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 1.5
+                        )
+                        .frame(width: pulseExpanded ? 102 : 82, height: pulseExpanded ? 102 : 82)
 
-                    BrillyLogoMark(size: 70, circular: true)
+                    BrillyLogoMark(size: 74, circular: true)
+                        .scaleEffect(logoEntered || reduceMotion ? 1.0 : 0.86)
+                        .opacity(logoEntered || reduceMotion ? 1.0 : 0.0)
                 }
 
-                VStack(spacing: 5) {
-                    BrillyWordmarkView(fontSize: 28)
-                    HStack(spacing: 5) {
-                        Text("Brilliant !!")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(BrillyPalette.brillyTeal)
-                        Text("·")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.6))
-                        Text("Blunder ??")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(BrillyPalette.blunderRose)
-                    }
-                }
+                BrillyOriginMorphWordmark(
+                    fontSize: 32,
+                    showOriginCaption: true,
+                    interactiveReplay: false
+                )
 
                 HStack(spacing: 8) {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(BrillyPalette.brillyTeal)
+                    if statusText == "Ready" {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(BrillyPalette.brillyTeal)
+                            .transition(.scale.combined(with: .opacity))
+                    } else {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(BrillyPalette.brillyTeal)
+                    }
                     Text(statusText)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(BrillyPalette.inkSecondary)
                 }
+                .animation(.snappy(duration: 0.25), value: statusText)
                 .padding(.top, 2)
             }
             .padding(24)
+        }
+        .overlay(alignment: .bottom) {
+            Text("Tap anywhere to continue")
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.65))
+                .padding(.bottom, 28)
         }
         .contentShape(Rectangle())
         .onTapGesture {
             onDismiss()
         }
         .onAppear {
-            withAnimation(.easeInOut(duration: 0.95).repeatForever(autoreverses: true)) {
-                pulseExpanded = true
+            if !reduceMotion {
+                withAnimation(.spring(response: 0.45, dampingFraction: 0.78)) {
+                    logoEntered = true
+                }
+                withAnimation(.easeInOut(duration: 1.15).repeatForever(autoreverses: true)) {
+                    pulseExpanded = true
+                }
+            } else {
+                logoEntered = true
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("BrillyDer launching. \(statusText)")
+        .accessibilityLabel("BrillyDer — Brilliant plus Blunder. \(statusText)")
         .accessibilityHint("Tap to dismiss")
     }
 }

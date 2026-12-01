@@ -126,6 +126,7 @@ public struct BrillyWelcomeGuideSheet: View {
                                     )
                                 )
                             )
+                            .brillySheen(cornerRadius: 14)
                             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
                         .buttonStyle(BrillyPressScaleStyle())
@@ -249,12 +250,14 @@ public struct BrillyWelcomeGuideSheet: View {
                     title: "Spot Brilliant Moves (!!) & Blunders (??)",
                     detail: "Sync your public Lichess or Chess.com games — or paste any PGN — and review every move 100% offline with a built-in grandmaster chess engine."
                 )
+                .brillyStaggeredAppear(index: 0)
                 guideCard(
                     icon: "brain.head.profile",
                     tint: BrillyPalette.warpPurpleText,
                     title: "Smart Flashcards (What is FSRS?)",
                     detail: "FSRS is a smart memory timer (spaced repetition). Instead of memorizing moves by brute force, it quizzes you on an opening move right before you're about to forget it — in 10 minutes a day."
                 )
+                .brillyStaggeredAppear(index: 1)
                 guideCard(
                     icon: "book.closed.fill",
                     tint: BrillyPalette.goldAmber,
@@ -263,6 +266,7 @@ public struct BrillyWelcomeGuideSheet: View {
                         ? "Your own game mistakes automatically become quick puzzles, and all \(store.starterCourses.count) opening courses let you walk through ideas, drill lines, or practice playing them against bots (400–3500 Elo)."
                         : "Your own game mistakes automatically become quick puzzles, and free starter opening courses (plus all \(store.starterCourses.count) courses in Pro) let you walk through ideas, drill lines, or practice against bots (400–3500 Elo)."
                 )
+                .brillyStaggeredAppear(index: 2)
             }
         }
     }

@@ -249,6 +249,90 @@ public enum BrillyMotion {
     }
 }
 
+/// Subtle choreographed card entrance (10pt rise + opacity ease) capped at the top 5 visible cards.
+/// Automatically degrades to instant visibility when iOS Reduce Motion is enabled.
+public struct BrillyStaggeredAppearModifier: ViewModifier {
+    let index: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared: Bool = false
+
+    public func body(content: Content) -> some View {
+        content
+            .opacity(appeared || reduceMotion ? 1 : 0)
+            .offset(y: (appeared || reduceMotion) ? 0 : 10)
+            .onAppear {
+                guard !appeared else { return }
+                if reduceMotion {
+                    appeared = true
+                } else {
+                    let delay = Double(min(index, 5)) * 0.045
+                    withAnimation(.spring(response: 0.40, dampingFraction: 0.86).delay(delay)) {
+                        appeared = true
+                    }
+                }
+            }
+    }
+}
+
+/// Ultra-subtle periodic specular glass sheen across primary CTA pills.
+/// Automatically pauses when iOS Reduce Motion is enabled.
+public struct BrillySheenModifier: ViewModifier {
+    let cornerRadius: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var sweepProgress: CGFloat = -1.2
+    @State private var sheenTask: Task<Void, Never>? = nil
+
+    public func body(content: Content) -> some View {
+        content
+            .overlay {
+                if !reduceMotion {
+                    GeometryReader { geo in
+                        let w = max(1, geo.size.width)
+                        LinearGradient(
+                            colors: [.clear, Color.white.opacity(0.22), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        .frame(width: w * 0.42)
+                        .rotationEffect(.degrees(18))
+                        .offset(x: sweepProgress * w)
+                        .allowsHitTesting(false)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                    .allowsHitTesting(false)
+                }
+            }
+            .onAppear {
+                guard !reduceMotion else { return }
+                sheenTask?.cancel()
+                sheenTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(900))
+                    while !Task.isCancelled {
+                        sweepProgress = -0.8
+                        withAnimation(.easeInOut(duration: 1.05)) {
+                            sweepProgress = 1.45
+                        }
+                        try? await Task.sleep(for: .milliseconds(4600))
+                    }
+                }
+            }
+            .onDisappear {
+                sheenTask?.cancel()
+                sheenTask = nil
+            }
+    }
+}
+
+public extension View {
+    func brillyStaggeredAppear(index: Int) -> some View {
+        modifier(BrillyStaggeredAppearModifier(index: index))
+    }
+
+    func brillySheen(cornerRadius: CGFloat = 16) -> some View {
+        modifier(BrillySheenModifier(cornerRadius: cornerRadius))
+    }
+}
+
 /// Crisp native tactile scale-down press style (`scaleEffect(0.98)`) for navigation pills and primary controls.
 public struct BrillyPressScaleStyle: ButtonStyle {
     public init() {}

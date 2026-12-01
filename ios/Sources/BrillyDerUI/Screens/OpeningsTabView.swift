@@ -831,26 +831,31 @@ private struct CourseDetailSheet: View {
                             .pickerStyle(.segmented)
                         }
 
-                        switch activeTab {
-                        case .lines:
-                            linesHubView
-                        case .walkthrough:
-                            walkthroughView
-                        case .drill:
-                            drillView
-                        case .spar:
-                            OpeningSparView(
-                                course: course,
-                                selectedLineIndex: $selectedLineIndex,
-                                isActiveTab: activeTab == .spar,
-                                recallProvider: { lineRecallStats($0) },
-                                onOpenInAnalyze: {
-                                    dismiss()
-                                }
-                            )
-                        case .counters:
-                            countersView
+                        Group {
+                            switch activeTab {
+                            case .lines:
+                                linesHubView
+                            case .walkthrough:
+                                walkthroughView
+                            case .drill:
+                                drillView
+                            case .spar:
+                                OpeningSparView(
+                                    course: course,
+                                    selectedLineIndex: $selectedLineIndex,
+                                    isActiveTab: activeTab == .spar,
+                                    recallProvider: { lineRecallStats($0) },
+                                    onOpenInAnalyze: {
+                                        dismiss()
+                                    }
+                                )
+                            case .counters:
+                                countersView
+                            }
                         }
+                        .id(activeTab)
+                        .transition(.opacity.combined(with: .offset(y: 4)))
+                        .animation(.snappy(duration: 0.22), value: activeTab)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)

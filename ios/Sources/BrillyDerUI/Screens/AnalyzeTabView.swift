@@ -1226,6 +1226,9 @@ public struct AnalyzeTabView: View {
                                 .padding(.horizontal, 9)
                                 .padding(.vertical, 3)
                                 .background(Capsule().fill(BrillyPalette.color(for: ap.classification)))
+                                .id("cls-\(clampedPly)-\(ap.classification.rawValue)")
+                                .transition(.scale(scale: 0.86).combined(with: .opacity))
+                                .animation(BrillyMotion.badgePop, value: clampedPly)
 
                             if let spent = ap.timeSpentSeconds {
                                 let spentText = formatMoveDuration(spent)

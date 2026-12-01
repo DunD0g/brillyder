@@ -294,6 +294,8 @@ public final class BrillyAppStore {
     public var hasPinnedManualGameSelection: Bool = false
     public var isShowingLaunchOverlay: Bool = true
     public var launchOverlayStatusText: String = "Warming up cockpit…"
+    /// Incremented when the user taps the top-left BrillyLogoMark so the header wordmark replays its Brilliant+Blunder morph.
+    public var logoMorphTrigger: Int = 0
     @ObservationIgnored private var lastAutoSyncDate: Date? = nil
     @ObservationIgnored private var hasAppliedInitialLaunchTab: Bool = false
     public var showingWelcomeGuide: Bool = false
@@ -882,10 +884,7 @@ public final class BrillyAppStore {
             autoLoadLatestGameIfAppropriate(switchToAnalyze: false)
         }
         if isShowingLaunchOverlay {
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(280))
-                self?.dismissLaunchOverlay()
-            }
+            launchOverlayStatusText = "Ready"
         }
         if hasCompletedOnboarding && effectiveAutoSyncOnLaunch && hasSavedHandle {
             Task { @MainActor [weak self] in
