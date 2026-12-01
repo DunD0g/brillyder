@@ -50,7 +50,7 @@ public struct BrillyShareCardPayload: Identifiable, Sendable, Equatable {
         theme: BoardThemeID,
         pieceSet: PieceSetID = .cburnett,
         vibe: VibeMode = .classic,
-        calloutStyle: CalloutStyle = .brillyDer,
+        calloutStyle: CalloutStyle = .standard,
         emojiPack: BrillyEmojiPack = .mindBlown,
         moveNotation: String? = nil,
         classification: MoveClassification? = nil,

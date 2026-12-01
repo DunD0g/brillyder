@@ -63,20 +63,32 @@ public struct TrainTabView: View {
                     }
                     .padding(.top, 2)
 
+                    let isSimple = store.experienceMode == .simple
+                    let visibleModes: [TrainSubMode] = isSimple ? [.daily, .mistakes] : TrainSubMode.allCases
                     let activeMode: TrainSubMode = {
+                        if isSimple && !visibleModes.contains(store.selectedTrainMode) {
+                            return .daily
+                        }
                         if !store.hasProAccess && (store.selectedTrainMode == .woodpecker || store.selectedTrainMode == .conversion || store.selectedTrainMode == .labs) {
                             return .daily
                         }
                         return store.selectedTrainMode
                     }()
 
-                    // Compact zero-scroll 5-mode segmented pill bar
-                    HStack(spacing: 5) {
-                        ForEach(TrainSubMode.allCases) { mode in
+                    // Mode switcher: clean 2-pill bar in Simple mode, full 5-mode bar in Full Cockpit
+                    HStack(spacing: isSimple ? 8 : 5) {
+                        ForEach(visibleModes) { mode in
                             let sel = activeMode == mode
                             let isProMode = (mode == .woodpecker || mode == .conversion || mode == .labs)
                             let locked = isProMode && !store.hasProAccess
                             let title: String = {
+                                if isSimple {
+                                    switch mode {
+                                    case .daily:    return "Daily Practice"
+                                    case .mistakes: return "My Mistakes"
+                                    default:        return mode.rawValue
+                                    }
+                                }
                                 switch mode {
                                 case .daily: return "FSRS"
                                 case .woodpecker: return "Cycles"
@@ -110,11 +122,11 @@ public struct TrainTabView: View {
                                             .font(.system(size: 8.5, weight: .bold))
                                     }
                                 }
-                                .font(.caption2.weight(.bold))
+                                .font(isSimple ? .caption.weight(.bold) : .caption2.weight(.bold))
                                 .foregroundStyle(sel ? BrillyPalette.voidBg : BrillyPalette.inkPrimary)
                                 .frame(maxWidth: .infinity)
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 8)
+                                .padding(.horizontal, isSimple ? 10 : 4)
+                                .padding(.vertical, isSimple ? 9 : 8)
                                 .background {
                                     if sel {
                                         Capsule()
@@ -141,6 +153,34 @@ public struct TrainTabView: View {
                         MistakeDeckPanel()
                     case .labs:
                         TrainLabsView()
+                    }
+
+                    if isSimple {
+                        Button {
+                            withAnimation(.snappy(duration: 0.25)) {
+                                store.experienceMode = .full
+                            }
+                            store.triggerHaptic(.move)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Image(systemName: "slider.horizontal.3")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(BrillyPalette.warpPurpleText)
+                                Text("Want Cycles, Endgames & Vision Labs? Switch to Full Cockpit")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(BrillyPalette.inkSecondary)
+                                    .multilineTextAlignment(.leading)
+                                Spacer(minLength: 4)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(BrillyPalette.warpPurpleText)
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 11)
+                            .brillySurface(store.surfaceStyle, cornerRadius: 16)
+                            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
+                        .buttonStyle(BrillyPressScaleStyle())
                     }
                 }
                 .padding(.horizontal, 16)
@@ -243,6 +283,12 @@ public struct TrainTabView: View {
                 }
             }
 
+            if store.experienceMode == .simple {
+                Text("Smart spaced-repetition flashcards (FSRS) quiz you right before you forget an opening move, mixed with puzzles from your own games.")
+                    .font(.caption)
+                    .foregroundStyle(BrillyPalette.inkSecondary)
+            }
+
             // 4-Stage Summary Grid (Tap 1. Openings to choose which openings are active in Daily FSRS!)
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 Button {
@@ -252,7 +298,7 @@ public struct TrainTabView: View {
                         title: "1. Openings · Edit",
                         value: store.activeDailyOpeningCourseIds.isEmpty
                             ? "Pick Openings"
-                            : "\(plan.stage1OpeningCards.count) FSRS (\(store.activeDailyOpeningCourseIds.count))",
+                            : "\(plan.stage1OpeningCards.count) \(store.experienceMode == .simple ? "Cards" : "FSRS") (\(store.activeDailyOpeningCourseIds.count))",
                         icon: "book.fill",
                         tint: BrillyPalette.brillyTeal
                     )

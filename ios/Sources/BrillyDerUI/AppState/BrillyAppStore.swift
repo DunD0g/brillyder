@@ -165,6 +165,9 @@ public final class BrillyAppStore {
     public var vibeMode: VibeMode {
         didSet { UserDefaults.standard.set(vibeMode.rawValue, forKey: "brilly_vibe_mode") }
     }
+    public var experienceMode: AppExperienceMode {
+        didSet { UserDefaults.standard.set(experienceMode.rawValue, forKey: "brilly_experience_mode") }
+    }
     public var calloutStyle: CalloutStyle {
         didSet { UserDefaults.standard.set(calloutStyle.rawValue, forKey: "brilly_callout_style") }
     }
@@ -618,9 +621,13 @@ public final class BrillyAppStore {
         self.dailyAnalysisQuotaDay = defaults.string(forKey: "brilly_free_analyses_day") ?? BrillyEntitlementPolicy.localDayKey()
         self.dailyAnalysisQuotaCount = defaults.integer(forKey: "brilly_free_analyses_count")
         self.dailyDuration = edition == .founderAdmin ? .fifteen : .ten
+        let completedOnboarding = defaults.bool(forKey: "brilly_has_completed_onboarding")
         self.surfaceStyle = SurfaceStyle(rawValue: defaults.string(forKey: "brilly_surface_style") ?? "") ?? .liquidGlass
         self.vibeMode = VibeMode(rawValue: defaults.string(forKey: "brilly_vibe_mode") ?? "") ?? .classic
-        self.calloutStyle = CalloutStyle(rawValue: defaults.string(forKey: "brilly_callout_style") ?? "") ?? .brillyDer
+        // New installs start in clean Simple mode (customizable in Setup); existing returning users keep Full Cockpit.
+        self.experienceMode = AppExperienceMode(rawValue: defaults.string(forKey: "brilly_experience_mode") ?? "") ?? (completedOnboarding ? .full : .simple)
+        // Classic Diamond is now the clean default callout aesthetic (Emoji & Alien UFO remain selectable anytime).
+        self.calloutStyle = CalloutStyle(rawValue: defaults.string(forKey: "brilly_callout_style") ?? "") ?? .standard
         self.emojiPack = BrillyEmojiPack(rawValue: defaults.string(forKey: "brilly_emoji_pack") ?? "") ?? .mindBlown
         self.creatorNameMaskMode = CreatorNameMaskMode(rawValue: defaults.string(forKey: "brilly_creator_name_mask") ?? "") ?? .off
         self.creatorExhibitionTheme = CreatorExhibitionTheme(rawValue: defaults.string(forKey: "brilly_creator_exhibition_theme") ?? "") ?? .none
@@ -634,7 +641,6 @@ public final class BrillyAppStore {
         self.soundEnabled = defaults.object(forKey: "brilly_sound_enabled") as? Bool ?? true
         self.celebrationsEnabled = defaults.object(forKey: "brilly_celebrations_enabled") as? Bool ?? true
         self.hasConfiguredDailyOpenings = defaults.bool(forKey: "brilly_daily_opening_configured")
-        let completedOnboarding = defaults.bool(forKey: "brilly_has_completed_onboarding")
         self.hasCompletedOnboarding = completedOnboarding
         let savedLaunchTab = BrillyTab(rawValue: defaults.string(forKey: "brilly_default_launch_tab") ?? "") ?? .train
         self.defaultLaunchTab = savedLaunchTab

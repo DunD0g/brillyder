@@ -13,6 +13,7 @@ public struct InsightsTabView: View {
     @State private var quickCopiedStats: Bool = false
     @State private var quickCopyResetTask: Task<Void, Never>? = nil
     @State private var chartsRevealed: Bool = false
+    @State private var showSimpleDeepDive: Bool = false
 
     public var body: some View {
         let snap = store.insights
@@ -245,43 +246,7 @@ public struct InsightsTabView: View {
                         .padding(18)
                         .brillySurface(store.surfaceStyle, cornerRadius: 22, tint: BrillyPalette.brillyTeal)
 
-                        // MARK: - 1.5. Accuracy Trend & 20-Game Checkpoints (Scoped Strictly to Recent 20!)
-                        accuracyTrendAndCheckpointsCard()
-
-                        // MARK: - 2. Clock Leaks & Tilt Guard
-                        VStack(alignment: .leading, spacing: 12) {
-                            Text(store.copy(cosmic: "Clock Leaks & Tilt Guard", classic: "Time Management & Tilt"))
-                                .font(.headline)
-                                .foregroundStyle(BrillyPalette.inkPrimary)
-
-                            HStack(spacing: 10) {
-                                miniMetric("Impulse (<5s)", value: "\(adv.impulseBlunders)", tint: BrillyPalette.goldAmber)
-                                miniMetric("Time Trouble (<60s)", value: "\(adv.timeTroubleBlunders)", tint: BrillyPalette.blunderRose)
-                            }
-
-                            HStack(spacing: 8) {
-                                ForEach(adv.tiltBuckets) { b in
-                                    VStack(spacing: 4) {
-                                        Text("\(Int(b.winRatePct))%")
-                                            .font(.caption.monospacedDigit().weight(.bold))
-                                            .foregroundStyle(b.games > 0 ? BrillyPalette.brillyTeal : BrillyPalette.inkSecondary)
-                                        Text(b.label)
-                                            .font(.caption2.weight(.bold))
-                                            .foregroundStyle(BrillyPalette.inkPrimary)
-                                        Text("\(b.games)g")
-                                            .font(.caption2)
-                                            .foregroundStyle(BrillyPalette.inkSecondary)
-                                    }
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 8)
-                                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.05)))
-                                }
-                            }
-                        }
-                        .padding(16)
-                        .brillySurface(store.surfaceStyle, cornerRadius: 20)
-
-                        // MARK: - 3. Phase Accuracy Breakdown
+                        // MARK: - 3. Phase Accuracy Breakdown (Always visible — clean core overview)
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Accuracy by Phase")
                                 .font(.headline)
@@ -293,85 +258,150 @@ public struct InsightsTabView: View {
                         .padding(16)
                         .brillySurface(store.surfaceStyle, cornerRadius: 20)
 
-                        // MARK: - 4. Patterns You Miss Most (1-Tap Train!)
-                        if !adv.missedMotifs.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("Patterns You Miss Most")
-                                    .font(.headline)
-                                    .foregroundStyle(BrillyPalette.inkPrimary)
-                                ForEach(adv.missedMotifs) { m in
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(m.tag)
-                                                .font(.subheadline.weight(.semibold))
-                                                .foregroundStyle(BrillyPalette.inkPrimary)
-                                            Text("\(m.count) error\(m.count == 1 ? "" : "s") · avg -\(Int(m.avgWinLoss))% win")
-                                                .font(.caption)
-                                                .foregroundStyle(BrillyPalette.inkSecondary)
-                                        }
-                                        Spacer()
-                                        Button {
-                                            store.openMotifTrainer(tag: m.tag)
-                                        } label: {
-                                            Text("Train")
-                                                .font(.caption.weight(.bold))
-                                                .foregroundStyle(BrillyPalette.voidBg)
-                                                .padding(.horizontal, 12)
-                                                .padding(.vertical, 6)
-                                                .background(Capsule().fill(BrillyPalette.brillyTeal))
-                                                .contentShape(Capsule())
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
+                        if store.experienceMode == .simple {
+                            Button {
+                                withAnimation(.snappy(duration: 0.25)) {
+                                    showSimpleDeepDive.toggle()
                                 }
+                                store.triggerHaptic(.move)
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "chart.xyaxis.line")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(BrillyPalette.brillyTeal)
+                                    Text(showSimpleDeepDive ? "Hide Deep-Dive Analytics" : "Show Deep-Dive Analytics (Trends, Tilt & Endgames)")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(BrillyPalette.inkPrimary)
+                                    Spacer(minLength: 4)
+                                    Image(systemName: showSimpleDeepDive ? "chevron.up" : "chevron.down")
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(BrillyPalette.brillyTeal)
+                                }
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 12)
+                                .brillySurface(store.surfaceStyle, cornerRadius: 16, tint: BrillyPalette.brillyTeal)
+                                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                             }
-                            .padding(16)
-                            .brillySurface(store.surfaceStyle, cornerRadius: 20)
+                            .buttonStyle(BrillyPressScaleStyle())
                         }
 
-                        // MARK: - 5. Endgame Weakness Tracker
-                        if !adv.endgameWeaknesses.isEmpty {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("Endgame Weakness Tracker")
+                        if store.experienceMode == .full || showSimpleDeepDive {
+                            // MARK: - 1.5. Accuracy Trend & 20-Game Checkpoints (Scoped Strictly to Recent 20!)
+                            accuracyTrendAndCheckpointsCard()
+
+                            // MARK: - 2. Clock Leaks & Tilt Guard
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text(store.copy(cosmic: "Clock Leaks & Tilt Guard", classic: "Time Management & Tilt"))
                                     .font(.headline)
                                     .foregroundStyle(BrillyPalette.inkPrimary)
-                                ForEach(adv.endgameWeaknesses) { item in
-                                    HStack {
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(item.category.rawValue)
-                                                .font(.subheadline.weight(.semibold))
+
+                                HStack(spacing: 10) {
+                                    miniMetric("Impulse (<5s)", value: "\(adv.impulseBlunders)", tint: BrillyPalette.goldAmber)
+                                    miniMetric("Time Trouble (<60s)", value: "\(adv.timeTroubleBlunders)", tint: BrillyPalette.blunderRose)
+                                }
+
+                                HStack(spacing: 8) {
+                                    ForEach(adv.tiltBuckets) { b in
+                                        VStack(spacing: 4) {
+                                            Text("\(Int(b.winRatePct))%")
+                                                .font(.caption.monospacedDigit().weight(.bold))
+                                                .foregroundStyle(b.games > 0 ? BrillyPalette.brillyTeal : BrillyPalette.inkSecondary)
+                                            Text(b.label)
+                                                .font(.caption2.weight(.bold))
                                                 .foregroundStyle(BrillyPalette.inkPrimary)
-                                            Text("\(String(format: "%.1f", item.accuracy))% acc · \(item.errors) error\(item.errors == 1 ? "" : "s")")
-                                                .font(.caption)
+                                            Text("\(b.games)g")
+                                                .font(.caption2)
                                                 .foregroundStyle(BrillyPalette.inkSecondary)
                                         }
-                                        Spacer()
-                                        Button {
-                                            if store.hasProAccess {
-                                                store.openEndgameLab(category: item.category)
-                                            } else {
-                                                store.openProPaywall(feature: "Syzygy Endgame Lab")
-                                            }
-                                        } label: {
-                                            HStack(spacing: 4) {
-                                                Text("Lab")
-                                                if !store.hasProAccess {
-                                                    Image(systemName: "lock.fill")
-                                                        .font(.system(size: 9, weight: .bold))
-                                                }
-                                            }
-                                            .font(.caption.weight(.bold))
-                                            .foregroundStyle(BrillyPalette.inkPrimary)
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 6)
-                                            .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.goldAmber)
-                                        }
-                                        .buttonStyle(.plain)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 8)
+                                        .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.05)))
                                     }
                                 }
                             }
                             .padding(16)
                             .brillySurface(store.surfaceStyle, cornerRadius: 20)
+
+                            // MARK: - 4. Patterns You Miss Most (1-Tap Train!)
+                            if !adv.missedMotifs.isEmpty {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Text("Patterns You Miss Most")
+                                        .font(.headline)
+                                        .foregroundStyle(BrillyPalette.inkPrimary)
+                                    ForEach(adv.missedMotifs) { m in
+                                        HStack {
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(m.tag)
+                                                    .font(.subheadline.weight(.semibold))
+                                                    .foregroundStyle(BrillyPalette.inkPrimary)
+                                                Text("\(m.count) error\(m.count == 1 ? "" : "s") · avg -\(Int(m.avgWinLoss))% win")
+                                                    .font(.caption)
+                                                    .foregroundStyle(BrillyPalette.inkSecondary)
+                                            }
+                                            Spacer()
+                                            Button {
+                                                store.openMotifTrainer(tag: m.tag)
+                                            } label: {
+                                                Text("Train")
+                                                    .font(.caption.weight(.bold))
+                                                    .foregroundStyle(BrillyPalette.voidBg)
+                                                    .padding(.horizontal, 12)
+                                                    .padding(.vertical, 6)
+                                                    .background(Capsule().fill(BrillyPalette.brillyTeal))
+                                                    .contentShape(Capsule())
+                                            }
+                                            .buttonStyle(.plain)
+                                        }
+                                    }
+                                }
+                                .padding(16)
+                                .brillySurface(store.surfaceStyle, cornerRadius: 20)
+                            }
+
+                            // MARK: - 5. Endgame Weakness Tracker
+                            if !adv.endgameWeaknesses.isEmpty {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Text("Endgame Weakness Tracker")
+                                        .font(.headline)
+                                        .foregroundStyle(BrillyPalette.inkPrimary)
+                                    ForEach(adv.endgameWeaknesses) { item in
+                                        HStack {
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(item.category.rawValue)
+                                                    .font(.subheadline.weight(.semibold))
+                                                    .foregroundStyle(BrillyPalette.inkPrimary)
+                                                Text("\(String(format: "%.1f", item.accuracy))% acc · \(item.errors) error\(item.errors == 1 ? "" : "s")")
+                                                    .font(.caption)
+                                                    .foregroundStyle(BrillyPalette.inkSecondary)
+                                            }
+                                            Spacer()
+                                            Button {
+                                                if store.hasProAccess {
+                                                    store.openEndgameLab(category: item.category)
+                                                } else {
+                                                    store.openProPaywall(feature: "Syzygy Endgame Lab")
+                                                }
+                                            } label: {
+                                                HStack(spacing: 4) {
+                                                    Text("Lab")
+                                                    if !store.hasProAccess {
+                                                        Image(systemName: "lock.fill")
+                                                            .font(.system(size: 9, weight: .bold))
+                                                    }
+                                                }
+                                                .font(.caption.weight(.bold))
+                                                .foregroundStyle(BrillyPalette.inkPrimary)
+                                                .padding(.horizontal, 12)
+                                                .padding(.vertical, 6)
+                                                .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.goldAmber)
+                                            }
+                                            .buttonStyle(.plain)
+                                        }
+                                    }
+                                }
+                                .padding(16)
+                                .brillySurface(store.surfaceStyle, cornerRadius: 20)
+                            }
                         }
 
                         // MARK: - 6. Top Openings (Tappable — jump to matching course or game)

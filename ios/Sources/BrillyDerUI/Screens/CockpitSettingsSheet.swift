@@ -1009,6 +1009,23 @@ public struct CockpitSettingsSheet: View {
         @Bindable var bindableStore = store
         return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 6) {
+                Text("App Layout Mode")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(BrillyPalette.inkPrimary)
+                Picker("Layout Mode", selection: $bindableStore.experienceMode) {
+                    ForEach(AppExperienceMode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Text(store.experienceMode.subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(BrillyPalette.inkSecondary)
+            }
+
+            Divider().overlay(Color.white.opacity(0.08))
+
+            VStack(alignment: .leading, spacing: 6) {
                 Text("Mascot & Move Callouts")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(BrillyPalette.inkPrimary)

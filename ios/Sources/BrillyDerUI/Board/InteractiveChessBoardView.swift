@@ -28,6 +28,7 @@ public struct InteractiveChessBoardView: View {
     let arrows: [BoardArrow]
     let highlights: [SquareHighlight]
     let moveBadge: MoveBadgeOverlay?
+    let fixedSize: CGFloat?
     let onMove: ((ChessMove) -> Void)?
 
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -56,6 +57,7 @@ public struct InteractiveChessBoardView: View {
         arrows: [BoardArrow] = [],
         highlights: [SquareHighlight] = [],
         moveBadge: MoveBadgeOverlay? = nil,
+        fixedSize: CGFloat? = nil,
         onMove: ((ChessMove) -> Void)? = nil
     ) {
         self.board = board
@@ -67,6 +69,7 @@ public struct InteractiveChessBoardView: View {
         self.arrows = arrows
         self.highlights = highlights
         self.moveBadge = moveBadge
+        self.fixedSize = fixedSize
         self.onMove = onMove
     }
 
@@ -274,8 +277,11 @@ public struct InteractiveChessBoardView: View {
         }
         .aspectRatio(1, contentMode: .fit)
         #if os(iOS)
-        .frame(maxWidth: horizontalSizeClass == .regular ? 520 : .infinity)
-        .frame(maxWidth: .infinity)
+        .frame(
+            width: fixedSize,
+            height: fixedSize
+        )
+        .frame(maxWidth: fixedSize == nil ? (horizontalSizeClass == .regular ? 520 : .infinity) : fixedSize)
         #endif
         .onChange(of: board.fen) { _, _ in
             selectedSquare = nil

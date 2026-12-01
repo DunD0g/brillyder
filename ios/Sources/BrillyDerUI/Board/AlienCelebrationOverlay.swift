@@ -16,7 +16,7 @@ public struct CelebrationEvent: Equatable, Identifiable, Sendable {
     public let tag: String
     public let message: String
 
-    public init(kind: Kind, vibe: VibeMode, calloutStyle: CalloutStyle = .brillyDer, emojiPack: BrillyEmojiPack = .mindBlown) {
+    public init(kind: Kind, vibe: VibeMode, calloutStyle: CalloutStyle = .standard, emojiPack: BrillyEmojiPack = .mindBlown) {
         self.id = UUID()
         self.kind = kind
         self.vibe = vibe

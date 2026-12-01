@@ -36,25 +36,46 @@ public enum VibeMode: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 }
 
+public enum AppExperienceMode: String, Codable, CaseIterable, Sendable, Identifiable {
+    case simple = "simple"
+    case full = "full"
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .simple: return "Simple"
+        case .full:   return "Full Cockpit"
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .simple: return "Clean, uncluttered layout focused on Daily Practice, Game Review & Openings"
+        case .full:   return "All 5 training labs (Cycles, Conversion, Endgames, Vision) & full deep analytics"
+        }
+    }
+}
+
 public enum CalloutStyle: String, Codable, CaseIterable, Sendable, Identifiable {
-    case brillyDer = "brillyDer"
     case standard = "standard"
+    case brillyDer = "brillyDer"
     case cosmicAlien = "cosmicAlien"
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
-        case .brillyDer: return "Brilly/Der"
-        case .standard: return "Standard"
+        case .standard:    return "Diamond"
+        case .brillyDer:   return "Emoji"
         case .cosmicAlien: return "Alien UFO"
         }
     }
 
     public var subtitle: String {
         switch self {
-        case .brillyDer: return "Expressive emoji badges shouting \"Very nice, Brilly!!\" & \"Blun-DER!!\""
-        case .standard: return "Clean diamond & classic tournament chess callouts"
+        case .standard:    return "Clean diamond icon & classic tournament chess callouts"
+        case .brillyDer:   return "Playful emoji badges shouting \"Very nice, Brilly!!\" & \"Blun-DER!!\""
         case .cosmicAlien: return "Cosmic Alien UFO mascot & space-probe alerts"
         }
     }
