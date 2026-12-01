@@ -375,12 +375,13 @@ struct OpeningSparView: View {
             }
 
             // 2. Compact Spar Setup Bar (Bot Strength + Start Mode + Eval Toggle)
-            HStack(spacing: 8) {
+            let isCompact = BrillyLayoutMetrics.isCompactWidth
+            HStack(spacing: isCompact ? 6 : 8) {
                 Button {
                     showingBotPicker = true
                     store.triggerHaptic(.move)
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: isCompact ? 4 : 6) {
                         Image(systemName: botProfile.sfSymbol)
                             .font(.caption.weight(.bold))
                             .foregroundStyle(BrillyPalette.brillyTeal)
@@ -388,11 +389,12 @@ struct OpeningSparView: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(BrillyPalette.inkPrimary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.80)
                         Image(systemName: "chevron.down")
                             .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(BrillyPalette.inkSecondary)
                     }
-                    .padding(.horizontal, 10)
+                    .padding(.horizontal, isCompact ? 8 : 10)
                     .padding(.vertical, 8)
                     .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.brillyTeal)
                     .contentShape(Capsule())
@@ -401,7 +403,11 @@ struct OpeningSparView: View {
 
                 Picker("Start", selection: $startMode) {
                     ForEach(SparStartMode.allCases) { m in
-                        Text(m.rawValue).tag(m)
+                        let title: String = {
+                            guard isCompact else { return m.rawValue }
+                            return m == .fromMoveOne ? "Move 1" : "Line End"
+                        }()
+                        Text(title).tag(m)
                     }
                 }
                 .pickerStyle(.segmented)

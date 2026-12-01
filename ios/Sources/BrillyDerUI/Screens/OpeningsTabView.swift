@@ -251,9 +251,12 @@ public struct OpeningsTabView: View {
                                     .font(.caption2.weight(.bold))
                                 Text("Import PGN")
                                     .font(.caption.weight(.bold))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.82)
                             }
+                            .fixedSize(horizontal: true, vertical: false)
                             .foregroundStyle(store.hasProAccess ? BrillyPalette.brillyTeal : BrillyPalette.warpPurpleText)
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, BrillyLayoutMetrics.isCompactWidth ? 9 : 12)
                             .padding(.vertical, 8)
                             .brillyGlassPill(store.surfaceStyle, tint: store.hasProAccess ? BrillyPalette.brillyTeal : BrillyPalette.warpPurple)
                         }
@@ -792,12 +795,41 @@ private struct CourseDetailSheet: View {
 
                 ScrollView {
                     VStack(spacing: 12) {
-                        Picker("Mode", selection: $activeTab) {
-                            ForEach(CourseTab.allCases, id: \.self) { t in
-                                Text((t == .walkthrough && store.experienceMode == .simple) ? "Learn" : t.rawValue).tag(t)
+                        if BrillyLayoutMetrics.isCompactWidth {
+                            HStack(spacing: 4) {
+                                ForEach(CourseTab.allCases, id: \.self) { t in
+                                    let sel = activeTab == t
+                                    let label = (t == .walkthrough && store.experienceMode == .simple) ? "Learn" : t.rawValue
+                                    Button {
+                                        withAnimation(.snappy(duration: 0.2)) {
+                                            activeTab = t
+                                        }
+                                        store.triggerHaptic(.move)
+                                    } label: {
+                                        Text(label)
+                                            .font(.caption2.weight(.bold))
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.75)
+                                            .foregroundStyle(sel ? BrillyPalette.voidBg : BrillyPalette.inkPrimary)
+                                            .frame(maxWidth: .infinity)
+                                            .padding(.horizontal, 4)
+                                            .padding(.vertical, 7)
+                                            .background(
+                                                Capsule().fill(sel ? BrillyPalette.brillyTeal : Color.white.opacity(0.08))
+                                            )
+                                            .contentShape(Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
+                        } else {
+                            Picker("Mode", selection: $activeTab) {
+                                ForEach(CourseTab.allCases, id: \.self) { t in
+                                    Text((t == .walkthrough && store.experienceMode == .simple) ? "Learn" : t.rawValue).tag(t)
+                                }
+                            }
+                            .pickerStyle(.segmented)
                         }
-                        .pickerStyle(.segmented)
 
                         switch activeTab {
                         case .lines:

@@ -890,14 +890,18 @@ public struct BotArenaView: View {
                     .opacity((isMatchRunning || isThinking || isGameOver) ? 0.45 : 1.0)
                 }
 
-                HStack(spacing: 8) {
+                let isCompact = BrillyLayoutMetrics.isCompactWidth
+                HStack(spacing: isCompact ? 6 : 8) {
                     Button {
                         takeOverFromCurrentPosition()
                     } label: {
                         Label("Take Over", systemImage: "hand.point.up.left.fill")
                             .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .foregroundStyle(BrillyPalette.goldAmber)
                             .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 4)
                             .padding(.vertical, 10)
                             .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.goldAmber)
                             .contentShape(Capsule())
@@ -912,8 +916,11 @@ public struct BotArenaView: View {
                     } label: {
                         Label("Flip", systemImage: "arrow.up.arrow.down")
                             .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .foregroundStyle(BrillyPalette.inkPrimary)
                             .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 4)
                             .padding(.vertical, 10)
                             .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.brillyTeal)
                             .contentShape(Capsule())
@@ -926,8 +933,11 @@ public struct BotArenaView: View {
                     } label: {
                         Label("Reset", systemImage: "arrow.counterclockwise")
                             .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                             .foregroundStyle(BrillyPalette.inkPrimary)
                             .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 4)
                             .padding(.vertical, 10)
                             .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.warpPurple)
                             .contentShape(Capsule())
@@ -954,16 +964,18 @@ public struct BotArenaView: View {
                 }
 
                 if !moveHistory.isEmpty && !isGameOver {
-                    HStack(spacing: 8) {
+                    let isCompact = BrillyLayoutMetrics.isCompactWidth
+                    HStack(spacing: isCompact ? 5 : 8) {
                         Button {
                             takebackPlayMove()
                         } label: {
                             Label("Takeback", systemImage: "arrow.uturn.backward")
                                 .font(.caption.weight(.bold))
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.85)
+                                .minimumScaleFactor(0.72)
                                 .foregroundStyle(BrillyPalette.inkPrimary)
                                 .frame(maxWidth: .infinity)
+                                .padding(.horizontal, isCompact ? 4 : 6)
                                 .padding(.vertical, 11)
                                 .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.warpPurple)
                                 .contentShape(Capsule())
@@ -978,9 +990,10 @@ public struct BotArenaView: View {
                             Label("Hint", systemImage: "lightbulb.fill")
                                 .font(.caption.weight(.bold))
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.85)
+                                .minimumScaleFactor(0.72)
                                 .foregroundStyle(BrillyPalette.goldAmber)
                                 .frame(maxWidth: .infinity)
+                                .padding(.horizontal, isCompact ? 4 : 6)
                                 .padding(.vertical, 11)
                                 .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.goldAmber)
                                 .contentShape(Capsule())
@@ -996,9 +1009,10 @@ public struct BotArenaView: View {
                             Label("Flip", systemImage: "arrow.up.arrow.down")
                                 .font(.caption.weight(.bold))
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.85)
+                                .minimumScaleFactor(0.72)
                                 .foregroundStyle(BrillyPalette.inkPrimary)
                                 .frame(maxWidth: .infinity)
+                                .padding(.horizontal, isCompact ? 4 : 6)
                                 .padding(.vertical, 11)
                                 .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.brillyTeal)
                                 .contentShape(Capsule())
@@ -1011,9 +1025,10 @@ public struct BotArenaView: View {
                             Label("Resign", systemImage: "flag.fill")
                                 .font(.caption.weight(.bold))
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.85)
+                                .minimumScaleFactor(0.72)
                                 .foregroundStyle(BrillyPalette.blunderRose)
                                 .frame(maxWidth: .infinity)
+                                .padding(.horizontal, isCompact ? 4 : 6)
                                 .padding(.vertical, 11)
                                 .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.blunderRose)
                                 .contentShape(Capsule())

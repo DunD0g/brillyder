@@ -1,5 +1,39 @@
 import SwiftUI
 import BrillyDerCore
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// Adaptive screen-class metrics so compact iPhones (375pt SE / mini / Display Zoom)
+/// never clip headers, pill rows, or boards, while keeping 430–440pt Pro Max layouts identical.
+@MainActor
+public enum BrillyLayoutMetrics {
+    public static var screenSize: CGSize {
+        #if canImport(UIKit)
+        if let scene = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first(where: { $0.activationState == .foregroundActive })
+            ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+            return scene.screen.bounds.size
+        }
+        return CGSize(width: 430, height: 932)
+        #else
+        return CGSize(width: 430, height: 932)
+        #endif
+    }
+
+    /// True ONLY on compact-width iPhones (375pt SE / 12 mini / 13 mini / Display Zoom).
+    /// Always false on standard 390–402pt iPhones and 430–440pt Pro Max screens.
+    public static var isCompactWidth: Bool {
+        min(screenSize.width, screenSize.height) <= 385
+    }
+
+    /// True ONLY on short-height iPhones (667pt SE / <=740pt Display Zoom).
+    /// Always false on 812pt+ modern iPhones and 932–956pt Pro Max screens.
+    public static var isShortScreen: Bool {
+        max(screenSize.width, screenSize.height) <= 740
+    }
+}
 
 public enum SurfaceStyle: String, Codable, CaseIterable, Sendable, Identifiable {
     case liquidGlass = "liquidGlass"

@@ -147,6 +147,8 @@ public struct GamesTabView: View {
                                     } else {
                                         Text("Set & Sync")
                                             .font(.subheadline.weight(.bold))
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.82)
                                             .foregroundStyle(BrillyPalette.voidBg)
                                             .frame(width: 96, height: 40)
                                             .background(RoundedRectangle(cornerRadius: 12).fill(BrillyPalette.brillyTeal))
@@ -462,8 +464,11 @@ public struct GamesTabView: View {
         } label: {
             Text(title)
                 .font(.caption.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.80)
                 .foregroundStyle(BrillyPalette.voidBg)
                 .frame(maxWidth: .infinity)
+                .padding(.horizontal, 6)
                 .padding(.vertical, 10)
                 .background(
                     Capsule().fill(

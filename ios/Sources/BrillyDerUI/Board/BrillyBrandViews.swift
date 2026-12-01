@@ -190,6 +190,8 @@ public struct BrillyWordmarkView: View {
                     )
                 )
         }
+        .lineLimit(1)
+        .minimumScaleFactor(0.78)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("BrillyDer")
     }

@@ -278,7 +278,9 @@ public struct InteractiveChessBoardView: View {
         .aspectRatio(1, contentMode: .fit)
         .frame(width: fixedSize, height: fixedSize)
         #if os(iOS)
-        .frame(maxWidth: fixedSize == nil ? (horizontalSizeClass == .regular ? 520 : .infinity) : fixedSize)
+        .frame(maxWidth: fixedSize == nil
+               ? (horizontalSizeClass == .regular ? 520 : (BrillyLayoutMetrics.isShortScreen ? 306 : .infinity))
+               : fixedSize)
         #endif
         .onChange(of: board.fen) { oldFen, newFen in
             selectedSquare = nil

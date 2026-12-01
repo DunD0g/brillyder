@@ -795,11 +795,13 @@ public struct AnalyzeTabView: View {
         ScrollView {
             VStack(spacing: 10) {
                 // 0. Compact Analyze Header + Depth Pill + Jump/Flip/Menu Controls
-                HStack(spacing: 8) {
+                let isCompact = BrillyLayoutMetrics.isCompactWidth
+                HStack(spacing: isCompact ? 5 : 8) {
                     Text("Analyze")
                         .font(.title2.weight(.black))
                         .foregroundStyle(BrillyPalette.inkPrimary)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.78)
 
                     let gamePreset = AnalysisDepthPreset(rawValue: ag.depth) ?? store.effectiveAnalysisPreset
                     let depthPillTint: Color = gamePreset.usesCloudEval
@@ -841,11 +843,13 @@ public struct AnalyzeTabView: View {
                                 .font(.system(size: 10, weight: .bold))
                             Text(gamePreset.title)
                                 .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.82)
                             Image(systemName: "chevron.down")
                                 .font(.system(size: 8, weight: .bold))
                         }
                         .foregroundStyle(depthPillTint)
-                        .padding(.horizontal, 9)
+                        .padding(.horizontal, isCompact ? 7 : 9)
                         .padding(.vertical, 5)
                         .background(
                             Capsule()
@@ -855,9 +859,9 @@ public struct AnalyzeTabView: View {
                     }
                     .accessibilityLabel("Analyzed at \(gamePreset.title), \(gamePreset.eloEstimate). Tap to change depth and re-analyze.")
 
-                    Spacer(minLength: 4)
+                    Spacer(minLength: isCompact ? 2 : 4)
 
-                    HStack(spacing: 6) {
+                    HStack(spacing: isCompact ? 4 : 6) {
                         headerIconBtn(
                             "backward.end.fill",
                             label: "First move (hold for previous key moment)",
@@ -984,7 +988,7 @@ public struct AnalyzeTabView: View {
                             Image(systemName: "ellipsis")
                                 .font(.subheadline.weight(.bold))
                                 .foregroundStyle(BrillyPalette.inkPrimary)
-                                .frame(width: 38, height: 36)
+                                .frame(width: isCompact ? 33 : 38, height: 36)
                                 .brillySurface(store.surfaceStyle, cornerRadius: 12, interactive: true)
                         }
                         .accessibilityLabel("More game actions")
@@ -1021,7 +1025,7 @@ public struct AnalyzeTabView: View {
                 let whiteClock = latestClock(in: ag, upToPly: clampedPly, for: .white)
                 let blackClock = latestClock(in: ag, upToPly: clampedPly, for: .black)
                 let gameOngoingAtPly = clampedPly < ag.plies.count
-                HStack(spacing: 10) {
+                HStack(spacing: isCompact ? 6 : 10) {
                     playerSummaryPill(
                         name: maskedWhite.text,
                         rawName: ag.game.white.name,
@@ -1101,8 +1105,8 @@ public struct AnalyzeTabView: View {
                 // 4. Spacious Un-Squished Transport Bar (< Hold-Turbo | AUTO/PAUSE | > Hold-Turbo | 1x/2x/3x)
                 let atStartOfGame = clampedPly <= 0
                 let atEndOfGame = clampedPly >= ag.plies.count
-                BrillyGlassCluster(style: store.surfaceStyle, spacing: 8) {
-                    HStack(spacing: 8) {
+                BrillyGlassCluster(style: store.surfaceStyle, spacing: isCompact ? 6 : 8) {
+                    HStack(spacing: isCompact ? 6 : 8) {
                         turboTransportBtn(
                             icon: "chevron.left",
                             turboIcon: "chevron.left.2",
@@ -1140,8 +1144,8 @@ public struct AnalyzeTabView: View {
                                     .fixedSize(horizontal: true, vertical: false)
                             }
                             .foregroundStyle(isAutoPlaying ? BrillyPalette.voidBg : BrillyPalette.brillyTeal)
-                            .padding(.horizontal, 18)
-                            .frame(minWidth: 112, minHeight: 44)
+                            .padding(.horizontal, isCompact ? 12 : 18)
+                            .frame(minWidth: isCompact ? 96 : 112, minHeight: 44)
                             .background(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                                     .fill(isAutoPlaying ? BrillyPalette.brillyTeal : BrillyPalette.brillyTeal.opacity(0.16))
@@ -1170,7 +1174,7 @@ public struct AnalyzeTabView: View {
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                             .foregroundStyle(autoPlaySpeed > 1 ? BrillyPalette.brillyTeal : BrillyPalette.inkPrimary)
-                            .frame(minWidth: 48, minHeight: 44)
+                            .frame(minWidth: isCompact ? 42 : 48, minHeight: 44)
                             .brillySurface(store.surfaceStyle, cornerRadius: 14, tint: autoPlaySpeed > 1 ? BrillyPalette.brillyTeal : nil, interactive: true)
                             .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .onTapGesture {
@@ -1368,7 +1372,7 @@ public struct AnalyzeTabView: View {
                 }
 
                 // 6. Utility Action Row: Play Bot | Copy FEN | Copy PGN | Lazy Share Card
-                HStack(spacing: 8) {
+                HStack(spacing: isCompact ? 5 : 8) {
                     Button {
                         if botActive {
                             cancelLiveTasks()
@@ -1390,8 +1394,11 @@ public struct AnalyzeTabView: View {
                     } label: {
                         Label(botActive ? "Stop Bot" : "Play Bot", systemImage: "cpu")
                             .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.76)
                             .foregroundStyle(botActive ? BrillyPalette.voidBg : BrillyPalette.inkPrimary)
                             .frame(maxWidth: .infinity)
+                            .padding(.horizontal, isCompact ? 6 : 8)
                             .padding(.vertical, 8)
                             .background(Capsule().fill(botActive ? BrillyPalette.brillyTeal : Color.white.opacity(0.08)))
                     }
@@ -1406,7 +1413,7 @@ public struct AnalyzeTabView: View {
                             Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(isSaved ? BrillyPalette.goldAmber : BrillyPalette.inkPrimary)
-                                .padding(.horizontal, 11)
+                                .padding(.horizontal, isCompact ? 9 : 11)
                                 .padding(.vertical, 8)
                                 .background(Capsule().fill(isSaved ? BrillyPalette.goldAmber.opacity(0.18) : Color.white.opacity(0.08)))
                         }
@@ -1418,8 +1425,9 @@ public struct AnalyzeTabView: View {
                         Button { copyText(displayFen, label: "FEN copied") } label: {
                             Text("FEN")
                                 .font(.caption.weight(.bold))
+                                .lineLimit(1)
                                 .foregroundStyle(BrillyPalette.inkPrimary)
-                                .padding(.horizontal, 12)
+                                .padding(.horizontal, isCompact ? 9 : 12)
                                 .padding(.vertical, 8)
                                 .background(Capsule().fill(Color.white.opacity(0.08)))
                         }
@@ -1428,8 +1436,9 @@ public struct AnalyzeTabView: View {
                         Button { copyText(ag.game.pgn, label: "PGN copied") } label: {
                             Text("PGN")
                                 .font(.caption.weight(.bold))
+                                .lineLimit(1)
                                 .foregroundStyle(BrillyPalette.inkPrimary)
-                                .padding(.horizontal, 12)
+                                .padding(.horizontal, isCompact ? 9 : 12)
                                 .padding(.vertical, 8)
                                 .background(Capsule().fill(Color.white.opacity(0.08)))
                         }
@@ -1441,8 +1450,10 @@ public struct AnalyzeTabView: View {
                     } label: {
                         Label("Card", systemImage: "square.and.arrow.up")
                             .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
                             .foregroundStyle(BrillyPalette.brillyTeal)
-                            .padding(.horizontal, 12)
+                            .padding(.horizontal, isCompact ? 9 : 12)
                             .padding(.vertical, 8)
                             .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.brillyTeal)
                     }
@@ -1767,11 +1778,12 @@ public struct AnalyzeTabView: View {
             && cleanRaw.lowercased() != "anonymous"
             && !cleanRaw.contains(" ")
 
-        return HStack(spacing: 7) {
+        let isCompact = BrillyLayoutMetrics.isCompactWidth
+        return HStack(spacing: isCompact ? 5 : 7) {
             Circle()
                 .fill(isWhite ? Color.white : Color(hex: 0x1E293B))
                 .overlay(Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
-                .frame(width: 13, height: 13)
+                .frame(width: isCompact ? 10 : 13, height: isCompact ? 10 : 13)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 3) {
                     Text(name)
@@ -1796,12 +1808,14 @@ public struct AnalyzeTabView: View {
                 VStack(alignment: .trailing, spacing: 3) {
                     if let clockDisplay {
                         let isLowTime = (clockSeconds ?? 999) < 60
+                        let clockFontSize: CGFloat = isCompact ? 10 : 11
+                        let clockPadH: CGFloat = isCompact ? 4.5 : 6
                         Text(clockDisplay)
-                            .font(.system(size: 11, weight: .black, design: .monospaced))
+                            .font(.system(size: clockFontSize, weight: .black, design: .monospaced))
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                             .foregroundStyle(clockTint)
-                            .padding(.horizontal, 6)
+                            .padding(.horizontal, clockPadH)
                             .padding(.vertical, 2.5)
                             .background(
                                 RoundedRectangle(cornerRadius: 7, style: .continuous)
@@ -1832,7 +1846,7 @@ public struct AnalyzeTabView: View {
                 }
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, isCompact ? 7 : 10)
         .padding(.vertical, 8)
         .brillySurface(store.surfaceStyle, cornerRadius: 14, tint: pillTint)
         .overlay(
@@ -1873,7 +1887,7 @@ public struct AnalyzeTabView: View {
         Image(systemName: icon)
             .font(.caption.weight(.bold))
             .foregroundStyle(BrillyPalette.inkPrimary)
-            .frame(width: 38, height: 36)
+            .frame(width: BrillyLayoutMetrics.isCompactWidth ? 33 : 38, height: 36)
             .brillySurface(store.surfaceStyle, cornerRadius: 12, interactive: true)
             .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .onTapGesture {

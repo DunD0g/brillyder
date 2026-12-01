@@ -479,7 +479,7 @@ public struct BrillyWelcomeGuideSheet: View {
                     surfaceStyle: store.surfaceStyle,
                     interactive: false,
                     lastMove: (Square(unchecked: 5), Square(unchecked: 26)),
-                    fixedSize: 204
+                    fixedSize: BrillyLayoutMetrics.isShortScreen ? 176 : 204
                 )
                 .environment(\.brillyPieceSet, store.effectivePieceSet)
                 .environment(\.brillyShowCoordinates, store.showBoardCoordinates)

@@ -520,6 +520,8 @@ public struct TrainTabView: View {
                 Text(title)
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(BrillyPalette.inkSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.80)
                 Text(value)
                     .font(.caption.weight(.bold))
                     .foregroundStyle(BrillyPalette.inkPrimary)
