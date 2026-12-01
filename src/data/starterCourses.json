@@ -3901,7 +3901,7 @@
       "corePlans": [
         "Always recapture 4...dxc6! opening BOTH the c8 bishop and the d8 queen on move 4.",
         "Aim ...Bc5 at f2, launch ...h5 to protect ...Ng4, and swing the queen to d6 or h4 for unstoppable mating threats.",
-        "Watch for the famous ...Nxe4! queen-sacrifice trap whenever White plays Bg5."
+        "When White refuses the gambit (4. Nf3, 3. Nc3, or 3. Bc4), immediately win back central control with ...Nxe4, ...Bb4, or ...f6!"
       ],
       "goldenRules": [
         "Never recapture 4...bxc6 — 4...dxc6 is the entire point of the Stafford Gambit.",
@@ -4126,6 +4126,241 @@
                 "from": "d6",
                 "to": "h2",
                 "color": "plan"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "stafford-refused-4-nf3",
+        "title": "Refused: 4. Nf3 Retreat (Declined Stafford)",
+        "subtitle": "White avoids 4. Nxc6 — snatch the e4 pawn cleanly and develop with tempo",
+        "eco": "C42",
+        "frequencyNote": "Most common way cautious players decline the Stafford on move 4",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Nxe5",
+          "Nc6",
+          "Nf3",
+          "Nxe4",
+          "d4",
+          "d5",
+          "Bd3",
+          "Bd6",
+          "O-O",
+          "O-O"
+        ],
+        "annotations": [
+          {
+            "ply": 7,
+            "plan": "4...Nxe4! Since White chickened out of 4. Nxc6, immediately recapture on e4 with active central knights.",
+            "cosmicCue": "Refusal detected — reclaim e4 with zero compensation for White.",
+            "arrows": [
+              {
+                "from": "f6",
+                "to": "e4",
+                "color": "best"
+              }
+            ],
+            "wrongMoveTraps": [
+              {
+                "playedSan": "Bc5",
+                "punishmentLine": [
+                  "d4",
+                  "Bb6",
+                  "Nc3"
+                ],
+                "reason": "Don't leave e4 alive — 4...Nxe4 equalizes immediately while keeping both knights active.",
+                "arrows": [
+                  {
+                    "from": "d2",
+                    "to": "d4",
+                    "color": "threat"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ply": 9,
+            "plan": "5...d5! Anchors your strong e4 outpost and opens the c8 bishop naturally.",
+            "cosmicCue": "Bolt the e4 knight into the center.",
+            "arrows": [
+              {
+                "from": "d7",
+                "to": "d5",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 11,
+            "plan": "6...Bd6! Aiming at h2 and preparing fast kingside castling with full equality and easy play.",
+            "cosmicCue": "Deploy the bishop and castle into safety.",
+            "arrows": [
+              {
+                "from": "f8",
+                "to": "d6",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "stafford-refused-3-nc3",
+        "title": "Refused: 3. Nc3 (Four Knights Switch)",
+        "subtitle": "White defends e4 instead of taking e5 — pin immediately with 3...Bb4!",
+        "eco": "C42",
+        "frequencyNote": "Very frequent when opponents recognize 2...Nf6 and play safely",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Nc3",
+          "Bb4",
+          "Nxe5",
+          "O-O",
+          "Be2",
+          "Re8",
+          "Nd3",
+          "Bxc3",
+          "dxc3",
+          "Nxe4"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...Bb4! Threatens ...Bxc3 and ...Nxe4, taking over the initiative immediately instead of playing passively.",
+            "cosmicCue": "Pin the c3 defender and seize the tempo.",
+            "arrows": [
+              {
+                "from": "f8",
+                "to": "b4",
+                "color": "best"
+              }
+            ],
+            "wrongMoveTraps": [
+              {
+                "playedSan": "d6",
+                "punishmentLine": [
+                  "d4",
+                  "exd4",
+                  "Nxd4"
+                ],
+                "reason": "3...d6 is too passive and lets White grab the whole center with d4.",
+                "arrows": [
+                  {
+                    "from": "d2",
+                    "to": "d4",
+                    "color": "threat"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ply": 9,
+            "plan": "5...Re8! X-rays White's king and forces the e5 knight to retreat before you win back e4.",
+            "cosmicCue": "Laser-lock the e-file.",
+            "arrows": [
+              {
+                "from": "f8",
+                "to": "e8",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 13,
+            "plan": "7...Nxe4! Equal material, ruined White queenside pawns, and a crystal-clear advantage for Black.",
+            "cosmicCue": "Reclaim e4 and enjoy White's doubled c-pawns.",
+            "arrows": [
+              {
+                "from": "f6",
+                "to": "e4",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "stafford-refused-3-bc4",
+        "title": "Refused: 3. Bc4 (Boden-Kieseritzky / Urusov)",
+        "subtitle": "White skips 3. Nxe5 for 3. Bc4 — grab e4 and lock down f7 with ...f6!",
+        "eco": "C42",
+        "frequencyNote": "Popular aggressive sideline against 2...Nf6 players",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Bc4",
+          "Nxe4",
+          "Nc3",
+          "Nxc3",
+          "dxc3",
+          "f6",
+          "O-O",
+          "Nc6"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...Nxe4! Take the free central pawn right away — White's knight is not on c3 yet.",
+            "cosmicCue": "Snatch the undefended e4 pawn.",
+            "arrows": [
+              {
+                "from": "f6",
+                "to": "e4",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 9,
+            "plan": "5...f6! The golden defensive move — completely blunts White's c4 bishop and prevents Ng5 tricks forever.",
+            "cosmicCue": "Raise the f6 shield and neutralize every sacrifice.",
+            "arrows": [
+              {
+                "from": "f7",
+                "to": "f6",
+                "color": "best"
+              }
+            ],
+            "wrongMoveTraps": [
+              {
+                "playedSan": "Bc5",
+                "punishmentLine": [
+                  "Bxf7+",
+                  "Kxf7",
+                  "Qd5+"
+                ],
+                "reason": "5...Bc5? walks into 6. Bxf7+ Kxf7 7. Qd5+ winning the bishop back with a raging attack!",
+                "arrows": [
+                  {
+                    "from": "c4",
+                    "to": "f7",
+                    "color": "threat"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ply": 11,
+            "plan": "6...Nc6! Follow with ...d6, ...Qe7, and ...Be6 — you stay a clean pawn up with a rock-solid fortress.",
+            "cosmicCue": "Consolidate and convert your extra pawn.",
+            "arrows": [
+              {
+                "from": "b8",
+                "to": "c6",
+                "color": "best"
               }
             ]
           }
@@ -6401,6 +6636,1805 @@
           "O-O"
         ],
         "keyIdea": "Mirror White's light-square grip with 1...c5 and ...Bg7 so White never gets a free d5 outpost."
+      }
+    ]
+  },
+  {
+    "id": "petrov-defense-core",
+    "name": "Petrov's Defense",
+    "codename": "Mirror Shield",
+    "side": "black",
+    "difficulty": "Intermediate",
+    "tagline": "Counter-attack 1.e4 e5 2.Nf3 with 2...Nf6 — the rock-solid super-GM equalizer.",
+    "mothershipSetup": {
+      "previewMoves": [
+        "e4",
+        "e5",
+        "Nf3",
+        "Nf6",
+        "Nxe5",
+        "d6",
+        "Nf3",
+        "Nxe4",
+        "d4",
+        "d5",
+        "Bd3",
+        "Nc6",
+        "O-O",
+        "Be7"
+      ],
+      "arrows": [
+        {
+          "from": "f6",
+          "to": "e4",
+          "color": "best"
+        },
+        {
+          "from": "d7",
+          "to": "d5",
+          "color": "plan"
+        },
+        {
+          "from": "f8",
+          "to": "e7",
+          "color": "plan"
+        }
+      ],
+      "highlights": [
+        {
+          "square": "e4",
+          "color": "outpost"
+        },
+        {
+          "square": "d5",
+          "color": "plan"
+        }
+      ],
+      "corePlans": [
+        "ALWAYS play 3...d6! first after 3. Nxe5 — never copy with 3...Nxe4? into 4. Qe2!",
+        "Plant your knight on e4 backed up by ...d5 and develop harmoniously with ...Be7, ...Nc6, and ...Bg4.",
+        "Against 3. d4 (Steinitz), recapture 3...Nxe4 and follow up with ...d5 and ...Nd7 to neutralize White's lead."
+      ],
+      "goldenRules": [
+        "Never play 3...Nxe4? immediately — 4. Qe2 wins a piece or wrecks your structure.",
+        "Keep the e-file clean: castle early so White's Re1 never pins your e4 knight.",
+        "Trade into a slightly better endgame whenever White overpushes on the kingside."
+      ]
+    },
+    "lines": [
+      {
+        "id": "petrov-classical-d4",
+        "title": "Classical Main Line (5. d4 d5)",
+        "subtitle": "Anchor your knight on e4 and neutralize White's 1. e4 pressure effortlessly",
+        "eco": "C42",
+        "frequencyNote": "Most tested championship line in the Petrov",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Nxe5",
+          "d6",
+          "Nf3",
+          "Nxe4",
+          "d4",
+          "d5",
+          "Bd3",
+          "Nc6",
+          "O-O",
+          "Be7"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...d6! Kick White's knight first before taking on e4.",
+            "cosmicCue": "Break symmetry before striking e4.",
+            "arrows": [
+              {
+                "from": "d7",
+                "to": "d6",
+                "color": "best"
+              }
+            ],
+            "wrongMoveTraps": [
+              {
+                "playedSan": "Nxe4",
+                "punishmentLine": [
+                  "Qe2",
+                  "Qe7",
+                  "Qxe4"
+                ],
+                "reason": "3...Nxe4? falls straight into 4. Qe2! winning material on the e-file.",
+                "arrows": [
+                  {
+                    "from": "d1",
+                    "to": "e2",
+                    "color": "threat"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ply": 9,
+            "plan": "5...d5! Locks in your e4 knight and claims equal central space.",
+            "cosmicCue": "Fortify the e4 outpost.",
+            "arrows": [
+              {
+                "from": "d6",
+                "to": "d5",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 13,
+            "plan": "7...Be7! Prepares ...O-O and ...Bg4 with zero weaknesses.",
+            "cosmicCue": "Complete kingside shield.",
+            "arrows": [
+              {
+                "from": "f8",
+                "to": "e7",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "petrov-nimzowitsch-nc3",
+        "title": "Nimzowitsch 5. Nc3 Attack",
+        "subtitle": "Trade knights on c3, castle fast, and meet White's queenside castle calmly",
+        "eco": "C42",
+        "frequencyNote": "Sharp club favorite trying to attack Black's kingside",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Nxe5",
+          "d6",
+          "Nf3",
+          "Nxe4",
+          "Nc3",
+          "Nxc3",
+          "dxc3",
+          "Be7",
+          "Be3",
+          "O-O"
+        ],
+        "annotations": [
+          {
+            "ply": 9,
+            "plan": "5...Nxc3! Immediately double White's c-pawns and avoid falling behind in development.",
+            "cosmicCue": "Swap cleanly and crack White's queenside.",
+            "arrows": [
+              {
+                "from": "e4",
+                "to": "c3",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 11,
+            "plan": "6...Be7! Stay compact and flexible — follow with ...O-O, ...Nc6, and ...Re8.",
+            "cosmicCue": "Keep your king sheltered.",
+            "arrows": [
+              {
+                "from": "f8",
+                "to": "e7",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 13,
+            "plan": "7...O-O! Your king is tucked away before White can even begin an attack.",
+            "cosmicCue": "Lock down the kingside bunker.",
+            "arrows": [
+              {
+                "from": "e8",
+                "to": "g8",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "petrov-steinitz-3d4",
+        "title": "Steinitz 3. d4 Variation",
+        "subtitle": "Counter White's aggressive 3. d4 with active piece play and ...Qh4 pressure",
+        "eco": "C43",
+        "frequencyNote": "Popular weapon against Petrov players at all levels",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "d4",
+          "Nxe4",
+          "Bd3",
+          "d5",
+          "Nxe5",
+          "Nd7",
+          "Nxd7",
+          "Bxd7",
+          "O-O",
+          "Qh4"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...Nxe4! Accept the central challenge and plant your knight actively.",
+            "cosmicCue": "Claim the e4 square first.",
+            "arrows": [
+              {
+                "from": "f6",
+                "to": "e4",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 9,
+            "plan": "5...Nd7! Immediately challenges White's strong e5 knight and frees your c8 bishop.",
+            "cosmicCue": "Challenge the intruder on e5.",
+            "arrows": [
+              {
+                "from": "b8",
+                "to": "d7",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 13,
+            "plan": "7...Qh4! Active queen sortie eyeing f2 and preparing ...Bd6 or ...O-O-O.",
+            "cosmicCue": "Seize the kingside initiative.",
+            "arrows": [
+              {
+                "from": "d8",
+                "to": "h4",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "counterGuide": [
+      {
+        "id": "cnt-petrov-nimzowitsch",
+        "title": "Nimzowitsch 5. Nc3 & O-O-O Attack",
+        "badge": "Sharpest Try",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Nxe5",
+          "d6",
+          "Nf3",
+          "Nxe4",
+          "Nc3",
+          "Nxc3",
+          "dxc3",
+          "Be7",
+          "Be3",
+          "Nc6",
+          "Qd2",
+          "O-O",
+          "O-O-O"
+        ],
+        "keyIdea": "Skip the quiet 5. d4 line — play 5. Nc3, Qd2, and O-O-O to launch a fierce opposite-side castling pawn storm."
+      },
+      {
+        "id": "cnt-petrov-classical-c4",
+        "title": "Classical 5. d4 & 7. c4 Squeeze",
+        "badge": "GM Mainline",
+        "moves": [
+          "e4",
+          "e5",
+          "Nf3",
+          "Nf6",
+          "Nxe5",
+          "d6",
+          "Nf3",
+          "Nxe4",
+          "d4",
+          "d5",
+          "Bd3",
+          "Be7",
+          "O-O",
+          "Nc6",
+          "c4"
+        ],
+        "keyIdea": "Strike immediately with c4 to undermine Black's d5 anchor and keep a nagging spatial edge."
+      }
+    ]
+  },
+  {
+    "id": "dutch-defense-core",
+    "name": "Dutch Defense",
+    "codename": "Solar Flare",
+    "side": "black",
+    "difficulty": "Intermediate",
+    "tagline": "Answer 1.d4 with the fighting 1...f5! — fight for e4 and unleash a kingside attack.",
+    "mothershipSetup": {
+      "previewMoves": [
+        "d4",
+        "f5",
+        "g3",
+        "Nf6",
+        "Bg2",
+        "g6",
+        "Nf3",
+        "Bg7",
+        "O-O",
+        "O-O",
+        "c4",
+        "d6",
+        "Nc3",
+        "Qe8"
+      ],
+      "arrows": [
+        {
+          "from": "f7",
+          "to": "f5",
+          "color": "best"
+        },
+        {
+          "from": "f8",
+          "to": "g7",
+          "color": "plan"
+        },
+        {
+          "from": "e7",
+          "to": "e5",
+          "color": "plan"
+        }
+      ],
+      "highlights": [
+        {
+          "square": "e4",
+          "color": "outpost"
+        },
+        {
+          "square": "e5",
+          "color": "plan"
+        }
+      ],
+      "corePlans": [
+        "Clamp down on e4 on move 1 with 1...f5! and steer into your favorite setup: Leningrad (...g6/...Bg7/...d6/...Qe8/...e5) or Stonewall (...e6/...d5/...c6/...Bd6).",
+        "In the Leningrad, prepare the thematic ...e5 central break with ...Qe8 and ...Nc6.",
+        "In the Stonewall, sink a knight into the eternal e4 outpost and swing your rook to the kingside via ...Rf6–h6."
+      ],
+      "goldenRules": [
+        "Never forget the e5-square and the h4–e8 diagonal — develop ...Nf6 early to stop Qh5+ checks.",
+        "In the Stonewall, trade off your bad c8 bishop via ...Bd7–e8–h5 or ...b6/...Ba6.",
+        "In the Leningrad, don't push ...e5 prematurely before supporting it with ...Qe8 or ...Nc6."
+      ]
+    },
+    "lines": [
+      {
+        "id": "dutch-leningrad-main",
+        "title": "Leningrad Dutch (2...Nf6 & ...g6/...Qe8)",
+        "subtitle": "Hypermodern counterattack — fianchetto ...Bg7 and launch the ...e5 explosion",
+        "eco": "A87",
+        "frequencyNote": "Most dynamic and popular GM Dutch system",
+        "moves": [
+          "d4",
+          "f5",
+          "g3",
+          "Nf6",
+          "Bg2",
+          "g6",
+          "Nf3",
+          "Bg7",
+          "O-O",
+          "O-O",
+          "c4",
+          "d6",
+          "Nc3",
+          "Qe8"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...g6! Prepare ...Bg7 so your bishop slices straight down the h8–a1 diagonal.",
+            "cosmicCue": "Charge the dark-squared diagonal.",
+            "arrows": [
+              {
+                "from": "g7",
+                "to": "g6",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 11,
+            "plan": "6...d6! Prevents d5 intrusions and prepares the thematic ...e5 pawn break.",
+            "cosmicCue": "Stage the e5 launch.",
+            "arrows": [
+              {
+                "from": "d7",
+                "to": "d6",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 13,
+            "plan": "7...Qe8! The signature Leningrad queen move — supports ...e5 and eyes h5/g6 for a kingside storm.",
+            "cosmicCue": "Align the queen for ...e5.",
+            "arrows": [
+              {
+                "from": "d8",
+                "to": "e8",
+                "color": "best"
+              },
+              {
+                "from": "e7",
+                "to": "e5",
+                "color": "plan"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dutch-stonewall-classic",
+        "title": "Stonewall Dutch (...d5, ...e6, ...c6 & ...Bd6)",
+        "subtitle": "Build an iron pawn triangle and plant an unshakeable knight on e4",
+        "eco": "A90",
+        "frequencyNote": "Practical club powerhouse with crystal-clear attacking plans",
+        "moves": [
+          "d4",
+          "f5",
+          "c4",
+          "Nf6",
+          "g3",
+          "e6",
+          "Bg2",
+          "d5",
+          "Nf3",
+          "c6",
+          "O-O",
+          "Bd6"
+        ],
+        "annotations": [
+          {
+            "ply": 7,
+            "plan": "4...d5! Establish the Stonewall structure — locking down e4 and c4.",
+            "cosmicCue": "Drop the Stonewall barrier.",
+            "arrows": [
+              {
+                "from": "d7",
+                "to": "d5",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 9,
+            "plan": "5...c6! Reinforces d5 solidly so your center never collapses.",
+            "cosmicCue": "Seal the pawn triangle.",
+            "arrows": [
+              {
+                "from": "c7",
+                "to": "c6",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 11,
+            "plan": "6...Bd6! Aims straight at h2 while preparing ...O-O, ...Ne4, and a fierce kingside attack.",
+            "cosmicCue": "Aim the bishop at White's king.",
+            "arrows": [
+              {
+                "from": "f8",
+                "to": "d6",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "dutch-classical-be7",
+        "title": "Classical Dutch (...e6, ...Be7 & ...d6)",
+        "subtitle": "Flexible classical setup preparing ...Qe8–h5 or ...e5",
+        "eco": "A96",
+        "frequencyNote": "Reliable classical fighting defense against 1. d4",
+        "moves": [
+          "d4",
+          "f5",
+          "c4",
+          "Nf6",
+          "Nc3",
+          "e6",
+          "Nf3",
+          "Be7",
+          "g3",
+          "O-O",
+          "Bg2",
+          "d6"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...e6! Opens the f8 bishop and keeps both Stonewall and Classical plans available.",
+            "cosmicCue": "Stay flexible and open the kingside.",
+            "arrows": [
+              {
+                "from": "e7",
+                "to": "e6",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 7,
+            "plan": "4...Be7! Safely prepares castling without allowing annoying pins on g5.",
+            "cosmicCue": "Develop smoothly and shield the king.",
+            "arrows": [
+              {
+                "from": "f8",
+                "to": "e7",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 11,
+            "plan": "6...d6! Prepares ...Qe8–h5 and ...Nc6/...e5 counterplay.",
+            "cosmicCue": "Prep the ...Qe8–h5 swing.",
+            "arrows": [
+              {
+                "from": "d7",
+                "to": "d6",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "counterGuide": [
+      {
+        "id": "cnt-dutch-staunton",
+        "title": "Staunton Gambit (2. e4!)",
+        "badge": "Anti-Dutch",
+        "moves": [
+          "d4",
+          "f5",
+          "e4",
+          "fxe4",
+          "Nc3",
+          "Nf6",
+          "Bg5",
+          "Nc6",
+          "d5",
+          "Ne5",
+          "Qd4"
+        ],
+        "keyIdea": "Punish 1...f5 immediately with 2. e4! — open lines against Black's weakened kingside before they can coordinate."
+      },
+      {
+        "id": "cnt-dutch-classical-bg2",
+        "title": "Fianchetto g3 + Bg2 + d5 Clamp",
+        "badge": "Positional Edge",
+        "moves": [
+          "d4",
+          "f5",
+          "g3",
+          "Nf6",
+          "Bg2",
+          "g6",
+          "Nf3",
+          "Bg7",
+          "O-O",
+          "O-O",
+          "c4",
+          "d6",
+          "Nc3",
+          "Qe8",
+          "d5"
+        ],
+        "keyIdea": "Fianchetto on g2 and push d5 at the right moment to freeze Black's ...e5 break and dominate the center."
+      }
+    ]
+  },
+  {
+    "id": "scandinavian-defense-core",
+    "name": "Scandinavian Defense",
+    "codename": "Nordic Blade",
+    "side": "black",
+    "difficulty": "Beginner",
+    "tagline": "Meet 1.e4 head-on with 1...d5! — instant center fight, clear plans, zero theory bloat.",
+    "mothershipSetup": {
+      "previewMoves": [
+        "e4",
+        "d5",
+        "exd5",
+        "Qxd5",
+        "Nc3",
+        "Qa5",
+        "d4",
+        "Nf6",
+        "Nf3",
+        "c6",
+        "Bc4",
+        "Bf5"
+      ],
+      "arrows": [
+        {
+          "from": "d7",
+          "to": "d5",
+          "color": "best"
+        },
+        {
+          "from": "d5",
+          "to": "a5",
+          "color": "plan"
+        },
+        {
+          "from": "c8",
+          "to": "f5",
+          "color": "plan"
+        }
+      ],
+      "highlights": [
+        {
+          "square": "f5",
+          "color": "plan"
+        },
+        {
+          "square": "c6",
+          "color": "plan"
+        }
+      ],
+      "corePlans": [
+        "Play 1...d5! on move 1 to drag White out of every Italian, Ruy Lopez, and Vienna prep.",
+        "After 2. exd5 Qxd5 3. Nc3, retreat cleanly to 3...Qa5 (Classical) or 3...Qd6 (Modern), then develop your light-squared bishop OUTSIDE the pawn chain (...Bf5 or ...Bg4) before ...e6.",
+        "Build a rock-solid ...c6 + ...e6 triangle, castle either side, and pressure White's d4 pawn."
+      ],
+      "goldenRules": [
+        "Always play ...c6 early in the 3...Qa5 line so your queen has an instant retreat to c7.",
+        "Get your c8 bishop out to f5 or g4 BEFORE closing the diagonal with ...e6.",
+        "Never greedily chase pawns with your queen — finish development first!"
+      ]
+    },
+    "lines": [
+      {
+        "id": "scandy-qa5-mainline",
+        "title": "Classical 3...Qa5 Main Line",
+        "subtitle": "Pin the c3 knight, tuck the queen safely via ...c6, and post ...Bf5!",
+        "eco": "B01",
+        "frequencyNote": "Most reliable & popular Scandinavian main line",
+        "moves": [
+          "e4",
+          "d5",
+          "exd5",
+          "Qxd5",
+          "Nc3",
+          "Qa5",
+          "d4",
+          "Nf6",
+          "Nf3",
+          "c6",
+          "Bc4",
+          "Bf5"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...Qa5! Keeps the queen active, pins c3, and pressures White's queenside.",
+            "cosmicCue": "Slide to a5 and pin the c3 knight.",
+            "arrows": [
+              {
+                "from": "d5",
+                "to": "a5",
+                "color": "best"
+              }
+            ],
+            "wrongMoveTraps": [
+              {
+                "playedSan": "Qe5+",
+                "punishmentLine": [
+                  "Be2",
+                  "Nc6",
+                  "Nf3"
+                ],
+                "reason": "3...Qe5+? lets White develop with free tempos against your exposed queen.",
+                "arrows": [
+                  {
+                    "from": "f1",
+                    "to": "e2",
+                    "color": "threat"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ply": 9,
+            "plan": "5...c6! Creates the golden ...Qc7 escape hatch and blunts White's c4 bishop.",
+            "cosmicCue": "Open the c7 escape corridor.",
+            "arrows": [
+              {
+                "from": "c7",
+                "to": "c6",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 11,
+            "plan": "6...Bf5! Develop outside the pawn chain BEFORE playing ...e6 — a Caro-Kann dream structure!",
+            "cosmicCue": "Deploy the bishop outside the chain.",
+            "arrows": [
+              {
+                "from": "c8",
+                "to": "f5",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "scandy-qd6-modern",
+        "title": "Modern 3...Qd6 System",
+        "subtitle": "Ultra-solid IM John Bartholomew favorite — sidestep Bd2 tricks with ...a6 & ...Bg4",
+        "eco": "B01",
+        "frequencyNote": "Top modern weapon for rapid & blitz",
+        "moves": [
+          "e4",
+          "d5",
+          "exd5",
+          "Qxd5",
+          "Nc3",
+          "Qd6",
+          "d4",
+          "Nf6",
+          "Nf3",
+          "a6",
+          "g3",
+          "Bg4"
+        ],
+        "annotations": [
+          {
+            "ply": 5,
+            "plan": "3...Qd6! Keeps the queen centralized, avoids Bd2 discoveries, and supports ...e5 or ...Bf5.",
+            "cosmicCue": "Centralize safely on d6.",
+            "arrows": [
+              {
+                "from": "d5",
+                "to": "d6",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 9,
+            "plan": "5...a6! Stops Nb5 harrassment cold so your queen rules the d6 square comfortably.",
+            "cosmicCue": "Banish Nb5 forever.",
+            "arrows": [
+              {
+                "from": "a7",
+                "to": "a6",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 11,
+            "plan": "6...Bg4! Pins the f3 knight and piles pressure straight onto d4.",
+            "cosmicCue": "Pin f3 and pressure d4.",
+            "arrows": [
+              {
+                "from": "c8",
+                "to": "g4",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "scandy-nf6-modern",
+        "title": "Modern 2...Nf6 (Marshall Gambit Line)",
+        "subtitle": "Avoid early queen moves completely — recapture with the knight and develop fast",
+        "eco": "B01",
+        "frequencyNote": "Dynamic alternative keeping your queen tucked safely on d8",
+        "moves": [
+          "e4",
+          "d5",
+          "exd5",
+          "Nf6",
+          "d4",
+          "Nxd5",
+          "Nf3",
+          "Bg4",
+          "Be2",
+          "e6",
+          "O-O",
+          "Be7"
+        ],
+        "annotations": [
+          {
+            "ply": 3,
+            "plan": "2...Nf6! Develop a piece first instead of bringing out the queen early.",
+            "cosmicCue": "Keep the queen home, send the knight.",
+            "arrows": [
+              {
+                "from": "g8",
+                "to": "f6",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 7,
+            "plan": "4...Bg4! Active pin on the f3 knight before closing with ...e6.",
+            "cosmicCue": "Pin f3 with tempo.",
+            "arrows": [
+              {
+                "from": "c8",
+                "to": "g4",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 11,
+            "plan": "6...Be7! Smooth development, ready for ...O-O and ...c5 to blow open the center.",
+            "cosmicCue": "Castle and prepare the ...c5 counterstrike.",
+            "arrows": [
+              {
+                "from": "f8",
+                "to": "e7",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "counterGuide": [
+      {
+        "id": "cnt-scandy-bd2",
+        "title": "Classical d4 + Nf3 + Bd2 Tempo",
+        "badge": "Main Refutation",
+        "moves": [
+          "e4",
+          "d5",
+          "exd5",
+          "Qxd5",
+          "Nc3",
+          "Qa5",
+          "d4",
+          "Nf6",
+          "Nf3",
+          "Bf5",
+          "Ne5",
+          "c6",
+          "Bc4",
+          "e6",
+          "g4"
+        ],
+        "keyIdea": "Seize space with Ne5, Bc4, and g4! — punish Black's early queen moves with relentless piece activity."
+      },
+      {
+        "id": "cnt-scandy-c4-nf6",
+        "title": "3. d4 + 4. c4 Space Grab vs 2...Nf6",
+        "badge": "Clean Edge",
+        "moves": [
+          "e4",
+          "d5",
+          "exd5",
+          "Nf6",
+          "d4",
+          "Nxd5",
+          "c4",
+          "Nb6",
+          "Nf3",
+          "g6",
+          "Nc3"
+        ],
+        "keyIdea": "Don't cling to d5 — kick the d5 knight with c4! and build a commanding central pawn duo."
+      }
+    ]
+  },
+  {
+    "id": "catalan-opening-core",
+    "name": "Catalan Opening",
+    "codename": "Laser Diagonal",
+    "side": "white",
+    "difficulty": "Intermediate",
+    "tagline": "World Championship positional weapon — pair 1.d4 + 2.c4 with a monster Bg2 diagonal.",
+    "mothershipSetup": {
+      "previewMoves": [
+        "d4",
+        "Nf6",
+        "c4",
+        "e6",
+        "g3",
+        "d5",
+        "Bg2",
+        "Be7",
+        "Nf3",
+        "O-O",
+        "O-O",
+        "dxc4",
+        "Qc2"
+      ],
+      "arrows": [
+        {
+          "from": "f1",
+          "to": "g2",
+          "color": "best"
+        },
+        {
+          "from": "g2",
+          "to": "a8",
+          "color": "plan"
+        },
+        {
+          "from": "d1",
+          "to": "c2",
+          "color": "plan"
+        }
+      ],
+      "highlights": [
+        {
+          "square": "c4",
+          "color": "outpost"
+        },
+        {
+          "square": "b7",
+          "color": "threat"
+        }
+      ],
+      "corePlans": [
+        "Fianchetto Bg2! — your light-squared bishop becomes a lifelong laser aimed straight through Black's queenside.",
+        "If Black takes ...dxc4 (Open Catalan), don't panic: castle smoothly and win back c4 with Qc2, Ne5, or a4–Na3 with massive pressure.",
+        "Keep the long a8–h1 diagonal open and squeeze Black's queenside light squares mercilessly."
+      ],
+      "goldenRules": [
+        "Never fear losing the c4 pawn temporarily — activity on the g2 diagonal is worth far more.",
+        "Play Qc2 and Rd1 to dominate the center before pushing e4.",
+        "Against 4...Bb4+, answer 5. Bd2! cleanly so Black's bishop loses tempo."
+      ]
+    },
+    "lines": [
+      {
+        "id": "catalan-open-main",
+        "title": "Open Catalan (4...dxc4 5. Nf3 & Qc2)",
+        "subtitle": "Sacrifice c4 briefly, castle fast, and dominate the entire queenside",
+        "eco": "E04",
+        "frequencyNote": "Classic Carlsen & Kramnik battlefield",
+        "moves": [
+          "d4",
+          "Nf6",
+          "c4",
+          "e6",
+          "g3",
+          "d5",
+          "Bg2",
+          "dxc4",
+          "Nf3",
+          "Be7",
+          "O-O",
+          "O-O",
+          "Qc2"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. g3! The Catalan signature — prepare Bg2 to x-ray Black's entire queenside.",
+            "cosmicCue": "Charge the g2 laser.",
+            "arrows": [
+              {
+                "from": "g2",
+                "to": "g3",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 8,
+            "plan": "5. Nf3! Ignore the c4 pawn for now — prioritize development and fast castling.",
+            "cosmicCue": "Speed over pawns — develop first.",
+            "arrows": [
+              {
+                "from": "g1",
+                "to": "f3",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 12,
+            "plan": "7. Qc2! Eyes c4 and prepares a4 / Qxc4 with total command of the long diagonal.",
+            "cosmicCue": "Lock onto c4 and own the diagonal.",
+            "arrows": [
+              {
+                "from": "d1",
+                "to": "c2",
+                "color": "best"
+              },
+              {
+                "from": "c2",
+                "to": "c4",
+                "color": "plan"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "catalan-closed-be7",
+        "title": "Closed Catalan (4...Be7 & 7. Qc2)",
+        "subtitle": "Build effortless harmony with O-O, Qc2, and central e4 expansion",
+        "eco": "E06",
+        "frequencyNote": "Most common response from solid 1...d5 players",
+        "moves": [
+          "d4",
+          "Nf6",
+          "c4",
+          "e6",
+          "g3",
+          "d5",
+          "Bg2",
+          "Be7",
+          "Nf3",
+          "O-O",
+          "O-O",
+          "dxc4",
+          "Qc2"
+        ],
+        "annotations": [
+          {
+            "ply": 6,
+            "plan": "4. Bg2! Your crown jewel takes over the h1–a8 highway.",
+            "cosmicCue": "Activate the Catalan dragon.",
+            "arrows": [
+              {
+                "from": "f1",
+                "to": "g2",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 10,
+            "plan": "6. O-O! Safe king, zero concessions, ready to meet ...c6 or ...dxc4.",
+            "cosmicCue": "Castle into fortress mode.",
+            "arrows": [
+              {
+                "from": "e1",
+                "to": "g1",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 12,
+            "plan": "7. Qc2! Recaptures c4 cleanly next move while supporting e4.",
+            "cosmicCue": "Prepare Qxc4 and dominate.",
+            "arrows": [
+              {
+                "from": "d1",
+                "to": "c2",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "catalan-bb4-check",
+        "title": "Against 4...Bb4+ Check (5. Bd2!)",
+        "subtitle": "Neutralize Black's check smoothly and keep your light-squared monster",
+        "eco": "E05",
+        "frequencyNote": "Frequent tactical try to disrupt White's development",
+        "moves": [
+          "d4",
+          "Nf6",
+          "c4",
+          "e6",
+          "g3",
+          "d5",
+          "Bg2",
+          "Bb4+",
+          "Bd2",
+          "Be7",
+          "Nf3",
+          "O-O",
+          "O-O"
+        ],
+        "annotations": [
+          {
+            "ply": 8,
+            "plan": "5. Bd2! Cleanest reply — forces Black to either trade their good dark-squared bishop or retreat.",
+            "cosmicCue": "Deflect the check with tempo.",
+            "arrows": [
+              {
+                "from": "c1",
+                "to": "d2",
+                "color": "best"
+              }
+            ],
+            "wrongMoveTraps": [
+              {
+                "playedSan": "Nd2",
+                "punishmentLine": [
+                  "dxc4",
+                  "Nf3",
+                  "O-O"
+                ],
+                "reason": "5. Bd2 is much cleaner — 5. Nd2 blocks your c1 bishop and leaves c4 loose.",
+                "arrows": [
+                  {
+                    "from": "d5",
+                    "to": "c4",
+                    "color": "threat"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ply": 12,
+            "plan": "7. O-O! You got Bd2 in for free and stand ready for Qc2 and Bf4/Rc1.",
+            "cosmicCue": "Smooth development with a free tempo.",
+            "arrows": [
+              {
+                "from": "e1",
+                "to": "g1",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "counterGuide": [
+      {
+        "id": "cnt-catalan-open-a6",
+        "title": "Open Catalan with ...a6 & ...b5",
+        "badge": "Active Defense",
+        "moves": [
+          "d4",
+          "Nf6",
+          "c4",
+          "e6",
+          "g3",
+          "d5",
+          "Bg2",
+          "dxc4",
+          "Nf3",
+          "a6",
+          "O-O",
+          "Nc6"
+        ],
+        "keyIdea": "Challenge White immediately with ...a6 and ...Nc6 — make White fight hard to win back c4."
+      },
+      {
+        "id": "cnt-catalan-closed-c6",
+        "title": "Rock-Solid Closed ...c6 Triangle",
+        "badge": "Solid Wall",
+        "moves": [
+          "d4",
+          "Nf6",
+          "c4",
+          "e6",
+          "g3",
+          "d5",
+          "Bg2",
+          "Be7",
+          "Nf3",
+          "O-O",
+          "O-O",
+          "c6",
+          "Qc2",
+          "b6"
+        ],
+        "keyIdea": "Blunt the g2 bishop with a solid ...c6 + ...d5 wall and develop ...Bb7 cleanly."
+      }
+    ]
+  },
+  {
+    "id": "kings-gambit-core",
+    "name": "King's Gambit",
+    "codename": "Nova Ignition",
+    "side": "white",
+    "difficulty": "Aggressive",
+    "tagline": "Romantic-era fireworks — sacrifice the f-pawn on move 2 to rip open the f-file and storm f7.",
+    "mothershipSetup": {
+      "previewMoves": [
+        "e4",
+        "e5",
+        "f4",
+        "exf4",
+        "Nf3",
+        "g5",
+        "Bc4",
+        "g4",
+        "O-O",
+        "gxf3",
+        "Qxf3"
+      ],
+      "arrows": [
+        {
+          "from": "f2",
+          "to": "f4",
+          "color": "best"
+        },
+        {
+          "from": "f1",
+          "to": "c4",
+          "color": "plan"
+        },
+        {
+          "from": "d1",
+          "to": "f3",
+          "color": "plan"
+        }
+      ],
+      "highlights": [
+        {
+          "square": "f7",
+          "color": "threat"
+        },
+        {
+          "square": "d4",
+          "color": "plan"
+        }
+      ],
+      "corePlans": [
+        "Deflect Black's e5 pawn with 2. f4! to build a massive d4 + e4 center and blast open the f-file.",
+        "Always play 3. Nf3! against 2...exf4 to stop ...Qh4+ checks cold.",
+        "Castle kingside so your f1 rook joins Bc4 and Qxf3 in a lethal battery aimed at f7."
+      ],
+      "goldenRules": [
+        "Play 3. Nf3! against 2...exf4 — never let ...Qh4+ wreck your king safety early.",
+        "Against 2...d5 (Falkbeer Countergambit), take 3. exd5 and strike 4. d3! to dismantle ...e4.",
+        "Trade speed for material: every open file toward Black's uncastled king is pure gold."
+      ]
+    },
+    "lines": [
+      {
+        "id": "kg-accepted-nf3",
+        "title": "King's Gambit Accepted — Muzio Attack (5. O-O!)",
+        "subtitle": "Sacrifice the f3 knight on move 5 for a devastating f-file attack on f7",
+        "eco": "C37",
+        "frequencyNote": "Wildest attacking gambit in chess — lethal in rapid & blitz",
+        "moves": [
+          "e4",
+          "e5",
+          "f4",
+          "exf4",
+          "Nf3",
+          "g5",
+          "Bc4",
+          "g4",
+          "O-O",
+          "gxf3",
+          "Qxf3"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. Nf3! Stops 3...Qh4+ and prepares Bc4 + d4.",
+            "cosmicCue": "Shield h4 and ready the cavalry.",
+            "arrows": [
+              {
+                "from": "g1",
+                "to": "f3",
+                "color": "best"
+              }
+            ],
+            "wrongMoveTraps": [
+              {
+                "playedSan": "d4",
+                "punishmentLine": [
+                  "Qh4+",
+                  "Ke2",
+                  "d5"
+                ],
+                "reason": "3. d4? walks straight into 3...Qh4+! forcing your king into the open.",
+                "arrows": [
+                  {
+                    "from": "d8",
+                    "to": "h4",
+                    "color": "threat"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ply": 8,
+            "plan": "5. O-O!! The legendary Muzio Gambit — leave the knight en prise to unleash a ferocious rook + queen battery on f7!",
+            "cosmicCue": "Full throttle — sacrifice the knight for the f-file!",
+            "arrows": [
+              {
+                "from": "e1",
+                "to": "g1",
+                "color": "best"
+              },
+              {
+                "from": "f1",
+                "to": "f7",
+                "color": "plan"
+              }
+            ]
+          },
+          {
+            "ply": 10,
+            "plan": "6. Qxf3! Every piece aims at f7 and f4 while Black's entire army is still asleep on rank 8.",
+            "cosmicCue": "Triple-lock f7!",
+            "arrows": [
+              {
+                "from": "d1",
+                "to": "f3",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kg-declined-bc5",
+        "title": "Classical Declined (2...Bc5)",
+        "subtitle": "Develop harmoniously with Nf3, Nc3, Bc4, and d3 to seize the f-file",
+        "eco": "C30",
+        "frequencyNote": "Most common way club players decline the King's Gambit",
+        "moves": [
+          "e4",
+          "e5",
+          "f4",
+          "Bc5",
+          "Nf3",
+          "d6",
+          "Nc3",
+          "Nf6",
+          "Bc4",
+          "Nc6",
+          "d3"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. Nf3! Defends h4 and threatens fxe5 next.",
+            "cosmicCue": "Develop with threat.",
+            "arrows": [
+              {
+                "from": "g1",
+                "to": "f3",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 8,
+            "plan": "5. Bc4! Mirrors Black's active bishop and prepares Na4 or f5 pressure.",
+            "cosmicCue": "Claim the a2–g8 diagonal.",
+            "arrows": [
+              {
+                "from": "f1",
+                "to": "c4",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 10,
+            "plan": "6. d3! Solidifies e4 and opens your c1 bishop while keeping f5 ready to launch.",
+            "cosmicCue": "Lock the center and prep f5.",
+            "arrows": [
+              {
+                "from": "d2",
+                "to": "d3",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kg-falkbeer-d5",
+        "title": "Falkbeer Countergambit (2...d5)",
+        "subtitle": "Accept 3. exd5 and undercut Black's 3...e4 wedge cleanly with 4. d3!",
+        "eco": "C31",
+        "frequencyNote": "Black's sharpest counter-gambit against 2. f4",
+        "moves": [
+          "e4",
+          "e5",
+          "f4",
+          "d5",
+          "exd5",
+          "e4",
+          "d3",
+          "Nf6",
+          "dxe4",
+          "Nxe4",
+          "Nf3"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. exd5! Always take the d-pawn (never 3. fxe5? into 3...Qh4+!).",
+            "cosmicCue": "Take on d5 — dodge the Qh4+ trap.",
+            "arrows": [
+              {
+                "from": "e4",
+                "to": "d5",
+                "color": "best"
+              }
+            ],
+            "wrongMoveTraps": [
+              {
+                "playedSan": "fxe5",
+                "punishmentLine": [
+                  "Qh4+",
+                  "g3",
+                  "Qxe4+"
+                ],
+                "reason": "3. fxe5?? blunders 3...Qh4+ winning the h1 rook!",
+                "arrows": [
+                  {
+                    "from": "d8",
+                    "to": "h4",
+                    "color": "threat"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ply": 6,
+            "plan": "4. d3! Immediately attacks Black's advanced e4 wedge before it can strangle your pieces.",
+            "cosmicCue": "Dismantle the e4 wedge immediately.",
+            "arrows": [
+              {
+                "from": "d2",
+                "to": "d3",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 10,
+            "plan": "6. Nf3! You stay a clean pawn up on d5 with smooth kingside development.",
+            "cosmicCue": "Keep your extra pawn and consolidate.",
+            "arrows": [
+              {
+                "from": "g1",
+                "to": "f3",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "counterGuide": [
+      {
+        "id": "cnt-kg-fischer-d6",
+        "title": "Fischer Defense (3...d6!)",
+        "badge": "Top Refutation",
+        "moves": [
+          "e4",
+          "e5",
+          "f4",
+          "exf4",
+          "Nf3",
+          "d6",
+          "Bc4",
+          "h6",
+          "d4",
+          "g5"
+        ],
+        "keyIdea": "Bobby Fischer's famous refutation: play 3...d6! and 4...h6! to build a rock-solid kingside wall a pawn up."
+      },
+      {
+        "id": "cnt-kg-declined-d5",
+        "title": "Modern Falkbeer (2...d5 3. exd5 c6)",
+        "badge": "Active Counter",
+        "moves": [
+          "e4",
+          "e5",
+          "f4",
+          "d5",
+          "exd5",
+          "exf4",
+          "Nf3",
+          "Nf6"
+        ],
+        "keyIdea": "Strike back in the center on move 2 with 2...d5! to kill White's attack and equalize rapidly."
+      }
+    ]
+  },
+  {
+    "id": "reti-opening-core",
+    "name": "Réti Opening",
+    "codename": "Hypermodern Orbit",
+    "side": "white",
+    "difficulty": "Intermediate",
+    "tagline": "Control the center from afar with 1.Nf3 + 2.c4 — flexible, venomous, and impossible to prep against.",
+    "mothershipSetup": {
+      "previewMoves": [
+        "Nf3",
+        "d5",
+        "c4",
+        "c6",
+        "g3",
+        "Nf6",
+        "Bg2",
+        "Bf5",
+        "O-O",
+        "e6",
+        "d3"
+      ],
+      "arrows": [
+        {
+          "from": "g1",
+          "to": "f3",
+          "color": "best"
+        },
+        {
+          "from": "c2",
+          "to": "c4",
+          "color": "plan"
+        },
+        {
+          "from": "f1",
+          "to": "g2",
+          "color": "plan"
+        }
+      ],
+      "highlights": [
+        {
+          "square": "d5",
+          "color": "outpost"
+        },
+        {
+          "square": "e5",
+          "color": "plan"
+        }
+      ],
+      "corePlans": [
+        "Open 1. Nf3! and immediately strike Black's d5 center with 2. c4! — forcing Black to make an awkward structural decision on move 2.",
+        "If Black pushes 2...d4 (Advance), undermine it instantly with 3. e3! or 3. b4! and attack their overextended center.",
+        "Against solid 2...c6 or 2...e6, fianchetto Bg2 (and often b3 + Bb2) to swarm the center from both flanks."
+      ],
+      "goldenRules": [
+        "Stay patient: let Black commit pawns first, then counterstrike from the flanks.",
+        "When Black plays 2...d4, strike back with 3. e3! right away before they cement c5.",
+        "Your g2 bishop is your star piece — keep the h1–a8 diagonal open."
+      ]
+    },
+    "lines": [
+      {
+        "id": "reti-gambit-d4",
+        "title": "Advance 2...d4 — Instant 3. e3! Counterstrike",
+        "subtitle": "Shatter Black's space-grabbing ...d4 wedge and win a huge lead in development",
+        "eco": "A09",
+        "frequencyNote": "Most common club reaction to 1. Nf3 d5 2. c4",
+        "moves": [
+          "Nf3",
+          "d5",
+          "c4",
+          "d4",
+          "e3",
+          "Nc6",
+          "exd4",
+          "Nxd4",
+          "Nxd4",
+          "Qxd4",
+          "Nc3"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. e3! Immediately chips away at Black's advanced d4 pawn before it gets supported.",
+            "cosmicCue": "Undermine the d4 wedge immediately.",
+            "arrows": [
+              {
+                "from": "e2",
+                "to": "e3",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 6,
+            "plan": "4. exd4! Clears the e-file and invites Black's pieces into the center where you gain tempos.",
+            "cosmicCue": "Crack open the central files.",
+            "arrows": [
+              {
+                "from": "e3",
+                "to": "d4",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 10,
+            "plan": "6. Nc3! Develops with tempo, eyeing Nb5 and d3/Be3 with a commanding lead in development.",
+            "cosmicCue": "Develop fast and hunt the exposed queen.",
+            "arrows": [
+              {
+                "from": "b1",
+                "to": "c3",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "reti-slav-c6",
+        "title": "Solid 2...c6 — Classic Réti Fianchetto",
+        "subtitle": "Castle swiftly, fianchetto Bg2, and prepare e4 or b3 + Bb2 pressure",
+        "eco": "A11",
+        "frequencyNote": "Main positional battleground against solid 1...d5 players",
+        "moves": [
+          "Nf3",
+          "d5",
+          "c4",
+          "c6",
+          "g3",
+          "Nf6",
+          "Bg2",
+          "Bf5",
+          "O-O",
+          "e6",
+          "d3"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. g3! Launch the kingside fianchetto — your bishop will pressure d5 and b7 all game.",
+            "cosmicCue": "Prime the g2 sniper.",
+            "arrows": [
+              {
+                "from": "g2",
+                "to": "g3",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 8,
+            "plan": "5. O-O! Rapid kingside safety before deciding between d3 + e4 or b3 + Bb2.",
+            "cosmicCue": "Castle first, pick your break second.",
+            "arrows": [
+              {
+                "from": "e1",
+                "to": "g1",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 10,
+            "plan": "6. d3! Flexible hub preparing Nbd2, e4, or Qb3 targeting b7.",
+            "cosmicCue": "Set up the flexible d3 + Nbd2 launchpad.",
+            "arrows": [
+              {
+                "from": "d2",
+                "to": "d3",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "reti-symmetrical-kia",
+        "title": "King's Indian Attack Setup (vs 1...Nf6)",
+        "subtitle": "Universal g3, Bg2, O-O, d3, Nbd2 structure ready to explode with e4!",
+        "eco": "A05",
+        "frequencyNote": "Works cleanly against almost any non-1...d5 response",
+        "moves": [
+          "Nf3",
+          "Nf6",
+          "g3",
+          "d5",
+          "Bg2",
+          "c6",
+          "O-O",
+          "Bf5",
+          "d3",
+          "e6",
+          "Nbd2"
+        ],
+        "annotations": [
+          {
+            "ply": 4,
+            "plan": "3. Bg2! Smooth hypermodern development claiming the long light-squared diagonal.",
+            "cosmicCue": "Deploy the g2 bishop.",
+            "arrows": [
+              {
+                "from": "f1",
+                "to": "g2",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 8,
+            "plan": "5. d3! Prepares Nbd2 and e4 to blow open the center whenever you choose.",
+            "cosmicCue": "Stage the e4 thrust.",
+            "arrows": [
+              {
+                "from": "d2",
+                "to": "d3",
+                "color": "best"
+              }
+            ]
+          },
+          {
+            "ply": 10,
+            "plan": "6. Nbd2! Supports e4 cleanly and keeps the c-pawn ready for c4 if needed.",
+            "cosmicCue": "Lock in the KIA harmony.",
+            "arrows": [
+              {
+                "from": "b1",
+                "to": "d2",
+                "color": "best"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "counterGuide": [
+      {
+        "id": "cnt-reti-d4-c5",
+        "title": "Space Grab 2...d4 & ...c5 Clamp",
+        "badge": "Ambitious",
+        "moves": [
+          "Nf3",
+          "d5",
+          "c4",
+          "d4",
+          "g3",
+          "Nc6",
+          "Bg2",
+          "e5",
+          "d3",
+          "Nf6"
+        ],
+        "keyIdea": "Claim the center boldly with 2...d4, ...Nc6, and ...e5 to build a reversed Benoni with extra space."
+      },
+      {
+        "id": "cnt-reti-solid-e6",
+        "title": "Solid ...c6 + ...Bf5 Setup",
+        "badge": "Rock Solid",
+        "moves": [
+          "Nf3",
+          "d5",
+          "c4",
+          "c6",
+          "g3",
+          "Nf6",
+          "Bg2",
+          "Bf5",
+          "O-O",
+          "e6",
+          "b3",
+          "h6"
+        ],
+        "keyIdea": "Develop the c8 bishop outside the pawn chain to f5 and preserve it with ...h6 for effortless equality."
       }
     ]
   }

@@ -53,6 +53,8 @@ targets:
             CFBundleURLSchemes:
               - brillyder
         NSPhotoLibraryAddUsageDescription: "Save BrillyDer chess position share cards to your Photo Library."
+        NSMicrophoneUsageDescription: "BrillyDer uses your microphone in Over-the-Board (OTB) Eyes-Free Mode so you can speak chess moves hands-free on a physical board."
+        NSSpeechRecognitionUsageDescription: "BrillyDer uses on-device speech recognition in Over-the-Board (OTB) Eyes-Free Mode to understand your spoken chess moves and voice commands."
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UILaunchScreen:
@@ -109,6 +111,8 @@ targets:
             CFBundleURLSchemes:
               - brillyder
         NSPhotoLibraryAddUsageDescription: "Save BrillyDer chess position share cards to your Photo Library."
+        NSMicrophoneUsageDescription: "BrillyDer uses your microphone in Over-the-Board (OTB) Eyes-Free Mode so you can speak chess moves hands-free on a physical board."
+        NSSpeechRecognitionUsageDescription: "BrillyDer uses on-device speech recognition in Over-the-Board (OTB) Eyes-Free Mode to understand your spoken chess moves and voice commands."
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
         UILaunchScreen:

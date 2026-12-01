@@ -7,7 +7,7 @@ struct StarterCoursesValidationTests {
     @Test("Every previewMoves, line moves, and wrongMoveTraps punishmentLine in starterCourses.json is 100% legal")
     func validateAllStarterCourses() throws {
         let courses = try CourseRepository.loadStarterCourses()
-        #expect(courses.count >= 18)
+        #expect(courses.count >= 24)
         let ids = Set(courses.map(\.id))
         #expect(ids.contains("alien-gambit-core"))
         #expect(ids.contains("vienna-gambit-core"))
@@ -20,6 +20,21 @@ struct StarterCoursesValidationTests {
         #expect(ids.contains("queens-gambit-core"))
         #expect(ids.contains("queens-gambit-declined-core"))
         #expect(ids.contains("kings-indian-defense-core"))
+        #expect(ids.contains("petrov-defense-core"))
+        #expect(ids.contains("dutch-defense-core"))
+        #expect(ids.contains("scandinavian-defense-core"))
+        #expect(ids.contains("catalan-opening-core"))
+        #expect(ids.contains("kings-gambit-core"))
+        #expect(ids.contains("reti-opening-core"))
+        let whiteCoursesCount = courses.filter { $0.side == .white }.count
+        let blackCoursesCount = courses.filter { $0.side == .black }.count
+        #expect(whiteCoursesCount == blackCoursesCount)
+        if let stafford = courses.first(where: { $0.id == "stafford-gambit-core" }) {
+            let lineIds = Set(stafford.lines.map(\.id))
+            #expect(lineIds.contains("stafford-refused-4-nf3"))
+            #expect(lineIds.contains("stafford-refused-3-nc3"))
+            #expect(lineIds.contains("stafford-refused-3-bc4"))
+        }
         if let qgBlack = courses.first(where: { $0.id == "queens-gambit-declined-core" }) {
             let lineIds = Set(qgBlack.lines.map(\.id))
             #expect(lineIds.contains("qgd-tartakower"))

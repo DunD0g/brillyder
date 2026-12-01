@@ -141,9 +141,9 @@ struct AppStoreReadinessTests {
         #expect(BrillyEntitlementPolicy.canStartNewAnalysis(isAlreadyCached: true, usedToday: 99, hasProAccess: false))
         #expect(BrillyEntitlementPolicy.canStartNewAnalysis(isAlreadyCached: false, usedToday: 99, hasProAccess: true))
 
-        // Openings: 2 starter courses free (1 White + 1 Black); all 18 (incl. Ruy Lopez, Scotch, English, Caro-Kann, QGD, QGA & 4 Pro Gambits) unlocked on Pro
+        // Openings: 2 starter courses free (1 White + 1 Black); all 24 (12 White + 12 Black) unlocked on Pro
         let courses = try CourseRepository.loadStarterCourses()
-        #expect(courses.count == 18)
+        #expect(courses.count == 24)
         let freeCourses = courses.filter { BrillyEntitlementPolicy.isCourseUnlocked($0.id, hasProAccess: false) }
         #expect(freeCourses.count == 2)
         #expect(freeCourses.contains(where: { $0.side == .white }))

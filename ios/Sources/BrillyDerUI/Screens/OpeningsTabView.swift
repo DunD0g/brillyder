@@ -720,9 +720,10 @@ private struct CourseDetailSheet: View {
     let course: OpeningCourse
 
     enum CourseTab: String, CaseIterable {
-        case setup = "Setup"
+        case lines = "Lines"
         case walkthrough = "Walk"
         case drill = "Drill"
+        case spar = "Spar"
         case counters = "Counters"
     }
 
@@ -731,7 +732,7 @@ private struct CourseDetailSheet: View {
         case tree = "Move Tree"
     }
 
-    @State private var activeTab: CourseTab = .setup
+    @State private var activeTab: CourseTab = .lines
     @State private var walkLayout: WalkLayout = .line
     @State private var selectedLineIndex: Int = 0
     @State private var selectedCounterIndex: Int = 0
@@ -740,6 +741,13 @@ private struct CourseDetailSheet: View {
     @State private var selectedTreeFen: String? = nil
     @State private var cachedTreeRoots: [RepertoireTreeNode] = []
     @State private var confirmingDelete: Bool = false
+    @State private var setupPlansExpanded: Bool = false
+    @State private var dummyAnyLine: Bool = false
+
+    // Over-the-Board (OTB) Eyes-Free Mode controller shared by Drill & Spar
+    @State private var otbController = OTBVoiceController()
+    @State private var drillAutoAdvanceTask: Task<Void, Never>? = nil
+    @State private var drillLastOppSan: String? = nil
 
     // Walkthrough state
     @State private var walkStep: Int = 0
@@ -766,13 +774,21 @@ private struct CourseDetailSheet: View {
         course.source == "pgn" || course.source == "lichess-study"
     }
 
+    private func lineRecallStats(_ line: OpeningLine) -> (recallPct: Int, reviewedCount: Int, dueCount: Int) {
+        let cards = store.fsrsCards.filter { $0.courseId == course.id && $0.lineId == line.id }
+        let reviewed = cards.filter { $0.attempts > 0 }
+        let recall = reviewed.isEmpty ? 0 : reviewed.map { FSRS6Scheduler.recallProbability(for: $0) }.reduce(0, +) / reviewed.count
+        let due = cards.filter { FSRS6Scheduler.isCardDue($0) }.count
+        return (recall, reviewed.count, due)
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
                 CosmicVoidBackdrop(style: store.surfaceStyle)
 
                 ScrollView {
-                    VStack(spacing: 14) {
+                    VStack(spacing: 12) {
                         Picker("Mode", selection: $activeTab) {
                             ForEach(CourseTab.allCases, id: \.self) { t in
                                 Text(t.rawValue).tag(t)
@@ -780,13 +796,33 @@ private struct CourseDetailSheet: View {
                         }
                         .pickerStyle(.segmented)
 
+                        if otbController.isActive {
+                            OTBStatusBar(
+                                controller: otbController,
+                                surfaceStyle: store.surfaceStyle,
+                                onRepeatLastMove: { repeatOTBPrompt() }
+                            )
+                        }
+
                         switch activeTab {
-                        case .setup:
-                            mothershipView
+                        case .lines:
+                            linesHubView
                         case .walkthrough:
                             walkthroughView
                         case .drill:
                             drillView
+                        case .spar:
+                            OpeningSparView(
+                                course: course,
+                                selectedLineIndex: $selectedLineIndex,
+                                otbController: otbController,
+                                isActiveTab: activeTab == .spar,
+                                recallProvider: { lineRecallStats($0) },
+                                onOpenInAnalyze: {
+                                    otbController.deactivate()
+                                    dismiss()
+                                }
+                            )
                         case .counters:
                             countersView
                         }
@@ -797,7 +833,19 @@ private struct CourseDetailSheet: View {
                 .scrollBounceBehavior(.basedOnSize)
             }
             .navigationTitle(course.name)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
+                ToolbarItem(placement: .automatic) {
+                    OTBModeTogglePill(
+                        isActive: otbController.isActive,
+                        state: otbController.state,
+                        surfaceStyle: store.surfaceStyle
+                    ) {
+                        toggleOTBMode()
+                    }
+                }
                 if isDeletableCustom {
                     ToolbarItem(placement: .automatic) {
                         Button(role: .destructive) {
@@ -818,6 +866,8 @@ private struct CourseDetailSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") {
                         isAutoPlaying = false
+                        drillAutoAdvanceTask?.cancel()
+                        otbController.deactivate()
                         dismiss()
                     }
                 }
@@ -828,6 +878,7 @@ private struct CourseDetailSheet: View {
                 titleVisibility: .visible
             ) {
                 Button("Delete Course & Cards", role: .destructive) {
+                    otbController.deactivate()
                     store.deleteCustomCourse(id: course.id)
                     dismiss()
                 }
@@ -840,8 +891,13 @@ private struct CourseDetailSheet: View {
             }
             .onChange(of: activeTab) { _, newTab in
                 isAutoPlaying = false
+                drillAutoAdvanceTask?.cancel()
                 if newTab == .drill {
                     prepareDrill()
+                    if otbController.isActive {
+                        bindDrillOTBHandler()
+                        speakCurrentDrillPrompt()
+                    }
                 } else if newTab == .walkthrough && walkLayout == .tree {
                     refreshTreeCache()
                 }
@@ -854,10 +910,18 @@ private struct CourseDetailSheet: View {
                 if confirming { isAutoPlaying = false }
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase != .active { isAutoPlaying = false }
+                if phase != .active {
+                    isAutoPlaying = false
+                    drillAutoAdvanceTask?.cancel()
+                    if otbController.isActive {
+                        otbController.deactivate()
+                    }
+                }
             }
             .onDisappear {
                 isAutoPlaying = false
+                drillAutoAdvanceTask?.cancel()
+                otbController.deactivate()
             }
             .task(id: isAutoPlaying) {
                 guard isAutoPlaying, let line = currentLine else { return }
@@ -874,50 +938,271 @@ private struct CourseDetailSheet: View {
         }
     }
 
+    private func toggleOTBMode() {
+        store.triggerHaptic(.move)
+        if otbController.isActive {
+            drillAutoAdvanceTask?.cancel()
+            otbController.deactivate()
+            return
+        }
+        // If user taps OTB from Lines / Walk / Counters, hop straight into Drill so they can immediately speak moves!
+        if activeTab != .drill && activeTab != .spar {
+            activeTab = .drill
+            prepareDrill()
+        }
+        if activeTab == .drill {
+            bindDrillOTBHandler()
+            otbController.shouldAutoResumeListening = true
+            otbController.activate(welcomeAnnouncement: "Over-the-board drill active for \(course.name). \(currentDrillVoicePromptText())")
+        } else {
+            otbController.shouldAutoResumeListening = true
+            otbController.activate(welcomeAnnouncement: "Over-the-board sparring active for \(course.name).")
+        }
+    }
+
+    private func repeatOTBPrompt() {
+        guard otbController.isActive else { return }
+        if activeTab == .drill {
+            speakCurrentDrillPrompt()
+        } else {
+            otbController.repeatText()
+        }
+    }
+
     private func refreshTreeCache() {
         cachedTreeRoots = RepertoireTreeService.buildTree(for: course, fsrsCards: store.fsrsCards)
     }
 
-    // MARK: - 1. Mothership Setup
+    // MARK: - 1. Chessly-Style Chapters & Variations Hub (+ Collapsible Core Plan)
 
-    private var mothershipView: some View {
+    private var linesHubView: some View {
         let board = boardAfter(moves: course.mothershipSetup.previewMoves)
-        return VStack(alignment: .leading, spacing: 14) {
-            InteractiveChessBoardView(
-                board: board,
-                orientation: course.side.pieceColor,
-                theme: store.effectiveBoardTheme,
-                surfaceStyle: store.surfaceStyle,
-                interactive: false,
-                arrows: course.mothershipSetup.arrows,
-                highlights: course.mothershipSetup.highlights
-            )
+        let totalDue = course.lines.map { lineRecallStats($0).dueCount }.reduce(0, +)
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text(store.copy(cosmic: "Mothership Core Plans", classic: "Core Strategic Plans"))
-                    .font(.headline)
+        return VStack(alignment: .leading, spacing: 12) {
+            // Collapsible Core Plan & Mothership Setup Card
+            VStack(alignment: .leading, spacing: 10) {
+                Button {
+                    withAnimation(.snappy(duration: 0.22)) {
+                        setupPlansExpanded.toggle()
+                    }
+                    store.triggerHaptic(.move)
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "map.fill")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(BrillyPalette.brillyTeal)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(store.copy(cosmic: "Mothership Setup & Core Plans", classic: "Opening Overview & Core Plans"))
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(BrillyPalette.inkPrimary)
+                            Text("\(course.side == .white ? "White" : "Black") · \(course.difficulty) · \(course.lines.count) Variations\(totalDue > 0 ? " · \(totalDue) due" : "")")
+                                .font(.caption2)
+                                .foregroundStyle(BrillyPalette.inkSecondary)
+                        }
+                        Spacer()
+                        Image(systemName: setupPlansExpanded ? "chevron.up" : "chevron.down")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(BrillyPalette.brillyTeal)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                if setupPlansExpanded {
+                    Divider().overlay(Color.white.opacity(0.08))
+
+                    InteractiveChessBoardView(
+                        board: board,
+                        orientation: course.side.pieceColor,
+                        theme: store.effectiveBoardTheme,
+                        surfaceStyle: store.surfaceStyle,
+                        interactive: false,
+                        arrows: course.mothershipSetup.arrows,
+                        highlights: course.mothershipSetup.highlights
+                    )
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("CORE PLANS")
+                            .font(.caption2.weight(.black))
+                            .tracking(0.8)
+                            .foregroundStyle(BrillyPalette.brillyTeal)
+                        ForEach(course.mothershipSetup.corePlans, id: \.self) { plan in
+                            Label(plan, systemImage: "sparkle")
+                                .font(.caption)
+                                .foregroundStyle(BrillyPalette.inkPrimary)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("GOLDEN RULES")
+                            .font(.caption2.weight(.black))
+                            .tracking(0.8)
+                            .foregroundStyle(BrillyPalette.goldAmber)
+                        ForEach(course.mothershipSetup.goldenRules, id: \.self) { rule in
+                            Label(rule, systemImage: "shield.checkered")
+                                .font(.caption)
+                                .foregroundStyle(BrillyPalette.inkPrimary)
+                        }
+                    }
+                }
+            }
+            .padding(14)
+            .brillySurface(store.surfaceStyle, cornerRadius: 18, tint: BrillyPalette.brillyTeal)
+
+            // Quick Spar vs Bot Launch Banner
+            Button {
+                activeTab = .spar
+                store.triggerHaptic(.move)
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "cpu.fill")
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(BrillyPalette.warpPurpleText)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Play Into \(course.name) vs Bot")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(BrillyPalette.inkPrimary)
+                        Text("Practice playing your lines from Move 1 or Tabiya against any bot (400–3500 Elo).")
+                            .font(.caption2)
+                            .foregroundStyle(BrillyPalette.inkSecondary)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(BrillyPalette.warpPurpleText)
+                }
+                .padding(13)
+                .brillySurface(store.surfaceStyle, cornerRadius: 18, tint: BrillyPalette.warpPurple, interactive: true)
+                .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }
+            .buttonStyle(BrillyPressScaleStyle())
+
+            // Chapters & Variations Section Header
+            HStack {
+                Label("VARIATIONS & CHAPTERS", systemImage: "list.bullet.rectangle.portrait.fill")
+                    .font(.caption2.weight(.black))
+                    .tracking(0.9)
                     .foregroundStyle(BrillyPalette.brillyTeal)
-                ForEach(course.mothershipSetup.corePlans, id: \.self) { plan in
-                    Label(plan, systemImage: "sparkle")
-                        .font(.subheadline)
-                        .foregroundStyle(BrillyPalette.inkPrimary)
-                }
+                Spacer()
+                Text("\(course.lines.count) Line\(course.lines.count == 1 ? "" : "s")")
+                    .font(.caption2.monospacedDigit().weight(.bold))
+                    .foregroundStyle(BrillyPalette.inkSecondary)
             }
-            .padding(14)
-            .brillySurface(store.surfaceStyle, cornerRadius: 18)
+            .padding(.horizontal, 4)
+            .padding(.top, 2)
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Golden Rules")
-                    .font(.headline)
-                    .foregroundStyle(BrillyPalette.goldAmber)
-                ForEach(course.mothershipSetup.goldenRules, id: \.self) { rule in
-                    Label(rule, systemImage: "shield.checkered")
-                        .font(.subheadline)
+            // Full Chessly-Style Variation Cards (never truncated!)
+            ForEach(Array(course.lines.enumerated()), id: \.element.id) { idx, line in
+                let stats = lineRecallStats(line)
+                let isSelected = idx == selectedLineIndex
+
+                VStack(alignment: .leading, spacing: 9) {
+                    HStack(spacing: 8) {
+                        Text(line.eco)
+                            .font(.system(size: 10, weight: .black, design: .monospaced))
+                            .foregroundStyle(BrillyPalette.voidBg)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(Capsule().fill(isSelected ? BrillyPalette.brillyTeal : BrillyPalette.goldAmber))
+
+                        Text("Chapter \(idx + 1)")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(BrillyPalette.inkSecondary)
+
+                        Spacer()
+
+                        if stats.dueCount > 0 {
+                            Text("\(stats.dueCount) due")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(BrillyPalette.brillyTeal)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(BrillyPalette.brillyTeal.opacity(0.16)))
+                        } else if stats.reviewedCount > 0 {
+                            Text("\(stats.recallPct)% recall")
+                                .font(.caption2.monospacedDigit().weight(.bold))
+                                .foregroundStyle(Color(hex: 0x22C55E))
+                        }
+                    }
+
+                    Text(line.title)
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(BrillyPalette.inkPrimary)
+
+                    Text(line.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(BrillyPalette.inkSecondary)
+
+                    Text(formatOpeningMoves(line.moves))
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .foregroundStyle(BrillyPalette.brillyTeal.opacity(0.92))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(Color.black.opacity(0.24))
+                        )
+
+                    if stats.reviewedCount > 0 {
+                        ProgressView(value: Double(stats.recallPct), total: 100.0)
+                            .tint(stats.recallPct >= 80 ? Color(hex: 0x22C55E) : BrillyPalette.brillyTeal)
+                    }
+
+                    // 3 crisp 1-tap launch pills: Walk | Drill | Spar Bot
+                    HStack(spacing: 8) {
+                        Button {
+                            selectedLineIndex = idx
+                            walkStep = 0
+                            activeTab = .walkthrough
+                            store.triggerHaptic(.move)
+                        } label: {
+                            Label("Walk", systemImage: "figure.walk")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(BrillyPalette.inkPrimary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.inkSecondary)
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(BrillyPressScaleStyle())
+
+                        Button {
+                            selectedLineIndex = idx
+                            activeTab = .drill
+                            prepareDrill()
+                            store.triggerHaptic(.move)
+                        } label: {
+                            Label("Drill", systemImage: "bolt.fill")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(BrillyPalette.voidBg)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .background(Capsule().fill(BrillyPalette.brillyTeal))
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(BrillyPressScaleStyle())
+
+                        Button {
+                            selectedLineIndex = idx
+                            activeTab = .spar
+                            store.triggerHaptic(.move)
+                        } label: {
+                            Label("Spar Bot", systemImage: "cpu.fill")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(BrillyPalette.warpPurpleText)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                                .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.warpPurple)
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(BrillyPressScaleStyle())
+                    }
                 }
+                .padding(14)
+                .brillySurface(store.surfaceStyle, cornerRadius: 18, tint: isSelected ? BrillyPalette.brillyTeal : nil)
             }
-            .padding(14)
-            .brillySurface(store.surfaceStyle, cornerRadius: 18)
         }
     }
 
@@ -1169,25 +1454,17 @@ private struct CourseDetailSheet: View {
             let activeAnnotation = line.annotations.first { $0.ply == clampedStep - 1 }
 
             VStack(spacing: 12) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(course.lines.enumerated()), id: \.element.id) { idx, ln in
-                            let sel = idx == selectedLineIndex
-                            Button {
-                                selectedLineIndex = idx
-                                walkStep = 0
-                                isAutoPlaying = false
-                            } label: {
-                                Text("\(ln.eco) · \(ln.title)")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(sel ? BrillyPalette.voidBg : BrillyPalette.inkPrimary)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 7)
-                                    .background(Capsule().fill(sel ? BrillyPalette.brillyTeal : Color.white.opacity(0.08)))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
+                OpeningVariationSwitcherBar(
+                    course: course,
+                    selectedLineIndex: $selectedLineIndex,
+                    includeAnyOption: false,
+                    sparAnyLine: $dummyAnyLine,
+                    surfaceStyle: store.surfaceStyle,
+                    recallProvider: { lineRecallStats($0) }
+                ) {
+                    walkStep = 0
+                    isAutoPlaying = false
+                    store.triggerHaptic(.move)
                 }
 
                 InteractiveChessBoardView(
@@ -1250,18 +1527,35 @@ private struct CourseDetailSheet: View {
                 .padding(14)
                 .brillySurface(store.surfaceStyle, cornerRadius: 18)
 
-                Button {
-                    store.unlockLine(courseId: course.id, lineId: line.id)
-                    activeTab = .drill
-                } label: {
-                    Label("Unlock & Drill This Line", systemImage: "bolt.fill")
-                        .font(.headline)
-                        .foregroundStyle(BrillyPalette.voidBg)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(BrillyPalette.brillyTeal))
+                HStack(spacing: 8) {
+                    Button {
+                        store.unlockLine(courseId: course.id, lineId: line.id)
+                        activeTab = .drill
+                    } label: {
+                        Label("Drill Line", systemImage: "bolt.fill")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(BrillyPalette.voidBg)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Capsule().fill(BrillyPalette.brillyTeal))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(BrillyPressScaleStyle())
+
+                    Button {
+                        activeTab = .spar
+                        store.triggerHaptic(.move)
+                    } label: {
+                        Label("Spar vs Bot", systemImage: "cpu.fill")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(BrillyPalette.warpPurpleText)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.warpPurple)
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(BrillyPressScaleStyle())
                 }
-                .buttonStyle(.plain)
             }
         } else {
             Text("This course has no playable lines yet.")
@@ -1276,25 +1570,19 @@ private struct CourseDetailSheet: View {
     private var drillView: some View {
         VStack(spacing: 12) {
             if course.lines.count > 1 {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(course.lines.enumerated()), id: \.element.id) { idx, ln in
-                            let sel = idx == selectedLineIndex
-                            Button {
-                                selectedLineIndex = idx
-                                prepareDrill()
-                                store.triggerHaptic(.move)
-                            } label: {
-                                Text("\(ln.eco) · \(ln.title)")
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(sel ? BrillyPalette.voidBg : BrillyPalette.inkPrimary)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 7)
-                                    .background(Capsule().fill(sel ? BrillyPalette.brillyTeal : Color.white.opacity(0.08)))
-                            }
-                            .buttonStyle(.plain)
-                        }
+                OpeningVariationSwitcherBar(
+                    course: course,
+                    selectedLineIndex: $selectedLineIndex,
+                    includeAnyOption: false,
+                    sparAnyLine: $dummyAnyLine,
+                    surfaceStyle: store.surfaceStyle,
+                    recallProvider: { lineRecallStats($0) }
+                ) {
+                    prepareDrill()
+                    if otbController.isActive {
+                        speakCurrentDrillPrompt()
                     }
+                    store.triggerHaptic(.move)
                 }
             }
 
@@ -1341,46 +1629,7 @@ private struct CourseDetailSheet: View {
                         highlights: hintHighlights,
                         moveBadge: drillSolvedBadge
                     ) { move in
-                        guard !drillSolved else { return }
-                        let elapsedMs = Int(Date().timeIntervalSince(drillShownAt) * 1000.0)
-                        let usedHint = drillHintLevel > 0
-                        let hit = move.uci == card.expectedUci
-                        if hit {
-                            if (try? drillBoard.apply(move)) != nil {
-                                drillLastMove = (move.from, move.to)
-                            }
-                            drillSolved = true
-                            drillHintLevel = 0
-                            drillSolvedBadge = MoveBadgeOverlay(square: move.to, classification: .best)
-                            if !drillHadMistake {
-                                let result = store.recordOpeningAttempt(
-                                    cardId: card.cardId,
-                                    attempt: OpeningAttemptInput(correct: true, responseMs: elapsedMs, hintUsed: usedHint)
-                                )
-                                drillFeedback = "Locked in \(card.expectedSan)! FSRS graded \(result?.rating.label ?? "Good")."
-                            } else {
-                                store.triggerHaptic(.success)
-                                drillFeedback = "Got it (\(card.expectedSan))! Scheduled soon after your earlier miss."
-                            }
-                        } else {
-                            var temp = drillBoard
-                            let playedSan = (try? temp.apply(move).san) ?? move.uci
-                            let trap = ann?.wrongMoveTraps?.first { $0.playedSan == playedSan }
-                            if !drillHadMistake {
-                                drillHadMistake = true
-                                _ = store.recordOpeningAttempt(
-                                    cardId: card.cardId,
-                                    attempt: OpeningAttemptInput(correct: false, responseMs: elapsedMs, hintUsed: usedHint)
-                                )
-                            } else {
-                                store.triggerHaptic(.error)
-                            }
-                            if let trap {
-                                drillFeedback = "Trap (\(playedSan)): \(trap.reason)"
-                            } else {
-                                drillFeedback = "Played \(playedSan) — try a different repertoire move, or tap Hint."
-                            }
-                        }
+                        handleDrillMoveAttempt(move, card: card, ann: ann, fromVoice: false)
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
@@ -1399,17 +1648,7 @@ private struct CourseDetailSheet: View {
 
                     HStack(spacing: 10) {
                         Button {
-                            guard !drillSolved,
-                                  let legal = DailyCoachPlanner.legalMove(uci: card.expectedUci, on: drillBoard) else { return }
-                            if drillHintLevel == 0 {
-                                drillHintLevel = 1
-                                let pName = drillBoard[legal.from]?.type.displayName ?? "piece"
-                                drillFeedback = "Hint: Look at your \(pName) on \(legal.from.algebraic)!"
-                            } else if drillHintLevel == 1 {
-                                drillHintLevel = 2
-                                drillFeedback = "Arrow revealed: play \(card.expectedSan) (\(legal.from.algebraic) → \(legal.to.algebraic))."
-                            }
-                            store.triggerHaptic(.move)
+                            triggerDrillHint(card: card, speakViaOTB: otbController.isActive)
                         } label: {
                             Label(
                                 drillHintLevel == 0 ? "Hint" : (drillHintLevel == 1 ? "Show Arrow" : "Arrow Shown"),
@@ -1420,14 +1659,19 @@ private struct CourseDetailSheet: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                             .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.goldAmber)
+                            .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                         .disabled(drillSolved || drillHintLevel >= 2)
                         .opacity((drillSolved || drillHintLevel >= 2) ? 0.50 : 1.0)
 
                         Button {
+                            drillAutoAdvanceTask?.cancel()
                             drillIdx = (safeIdx + 1) % drillCardIds.count
                             loadDrillCard()
+                            if otbController.isActive {
+                                speakCurrentDrillPrompt()
+                            }
                         } label: {
                             Text(drillSolved ? "Next Card" : "Skip")
                                 .font(.subheadline.weight(.bold))
@@ -1435,6 +1679,7 @@ private struct CourseDetailSheet: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 10)
                                 .background(Capsule().fill(drillSolved ? BrillyPalette.brillyTeal : Color.white.opacity(0.10)))
+                                .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
                     }
@@ -1443,7 +1688,132 @@ private struct CourseDetailSheet: View {
         }
     }
 
+    private func handleDrillMoveAttempt(_ move: ChessMove, card: FsrsOpeningCard, ann: MoveAnnotation?, fromVoice: Bool) {
+        guard !drillSolved else { return }
+        let elapsedMs = Int(Date().timeIntervalSince(drillShownAt) * 1000.0)
+        let usedHint = drillHintLevel > 0
+        let hit = move.uci == card.expectedUci
+        if hit {
+            if (try? drillBoard.apply(move)) != nil {
+                drillLastMove = (move.from, move.to)
+            }
+            drillSolved = true
+            drillHintLevel = 0
+            drillSolvedBadge = MoveBadgeOverlay(square: move.to, classification: .best)
+            if !drillHadMistake {
+                let result = store.recordOpeningAttempt(
+                    cardId: card.cardId,
+                    attempt: OpeningAttemptInput(correct: true, responseMs: elapsedMs, hintUsed: usedHint)
+                )
+                drillFeedback = "Locked in \(card.expectedSan)! FSRS graded \(result?.rating.label ?? "Good")."
+            } else {
+                store.triggerHaptic(.success)
+                drillFeedback = "Got it (\(card.expectedSan))! Scheduled soon after your earlier miss."
+            }
+
+            if otbController.isActive {
+                let spoken = MoveSpeechFormatter.speakableMove(san: card.expectedSan)
+                otbController.speak("Locked in, \(spoken).", resumeListeningAfter: false)
+                drillAutoAdvanceTask?.cancel()
+                let nextIdx = (drillIdx + 1) % max(1, drillCardIds.count)
+                drillAutoAdvanceTask = Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(1600))
+                    guard !Task.isCancelled, activeTab == .drill, otbController.isActive else { return }
+                    drillIdx = nextIdx
+                    loadDrillCard()
+                    speakCurrentDrillPrompt()
+                }
+            }
+        } else {
+            var temp = drillBoard
+            let playedSan = (try? temp.apply(move).san) ?? move.uci
+            let trap = ann?.wrongMoveTraps?.first { $0.playedSan == playedSan }
+            if !drillHadMistake {
+                drillHadMistake = true
+                _ = store.recordOpeningAttempt(
+                    cardId: card.cardId,
+                    attempt: OpeningAttemptInput(correct: false, responseMs: elapsedMs, hintUsed: usedHint)
+                )
+            } else {
+                store.triggerHaptic(.error)
+            }
+            if let trap {
+                drillFeedback = "Trap (\(playedSan)): \(trap.reason)"
+                if otbController.isActive {
+                    otbController.speak("Trap. \(trap.reason) Try again.", resumeListeningAfter: true)
+                }
+            } else {
+                drillFeedback = "Played \(playedSan) — try a different repertoire move, or tap Hint."
+                if otbController.isActive {
+                    otbController.speak("Not the repertoire move, try again.", resumeListeningAfter: true)
+                }
+            }
+        }
+    }
+
+    private func triggerDrillHint(card: FsrsOpeningCard, speakViaOTB: Bool) {
+        guard !drillSolved,
+              let legal = DailyCoachPlanner.legalMove(uci: card.expectedUci, on: drillBoard) else { return }
+        if drillHintLevel == 0 {
+            drillHintLevel = 1
+            let pName = drillBoard[legal.from]?.type.displayName ?? "piece"
+            drillFeedback = "Hint: Look at your \(pName) on \(legal.from.algebraic)!"
+            if speakViaOTB && otbController.isActive {
+                otbController.speak("Hint. Look at your \(pName) on \(MoveSpeechFormatter.speakableMove(san: legal.from.algebraic)).", resumeListeningAfter: true)
+            }
+        } else if drillHintLevel == 1 {
+            drillHintLevel = 2
+            drillFeedback = "Arrow revealed: play \(card.expectedSan) (\(legal.from.algebraic) → \(legal.to.algebraic))."
+            if speakViaOTB && otbController.isActive {
+                otbController.speak("Play \(MoveSpeechFormatter.speakableMove(san: card.expectedSan)).", resumeListeningAfter: true)
+            }
+        }
+        store.triggerHaptic(.move)
+    }
+
+    private func bindDrillOTBHandler() {
+        otbController.onTranscript = { transcript in
+            guard activeTab == .drill,
+                  drillIdx < drillCardIds.count,
+                  let card = store.fsrsCards.first(where: { $0.cardId == drillCardIds[drillIdx] }) else { return }
+            let ann = currentLine?.annotations.first { $0.ply == card.ply }
+            let parsed = SpokenMoveParser.parse(transcript: transcript, on: drillBoard)
+            switch parsed {
+            case .command(.repeatLastMove):
+                speakCurrentDrillPrompt()
+            case .command(.hint):
+                triggerDrillHint(card: card, speakViaOTB: true)
+            case .command(.evaluation):
+                otbController.speak("Card \(drillIdx + 1) of \(drillCardIds.count). Recall \(FSRS6Scheduler.recallProbability(for: card)) percent.", resumeListeningAfter: !drillSolved)
+            case .command(.undo):
+                otbController.speak("Undo is available in Spar mode.", resumeListeningAfter: !drillSolved)
+            case .move(let move, san: _):
+                handleDrillMoveAttempt(move, card: card, ann: ann, fromVoice: true)
+            case .ambiguous:
+                store.triggerHaptic(.error)
+                otbController.speak("Ambiguous move, specify file or rank", resumeListeningAfter: true)
+            case .unrecognized:
+                store.triggerHaptic(.error)
+                otbController.speak("Illegal move, try again", resumeListeningAfter: true)
+            }
+        }
+    }
+
+    private func currentDrillVoicePromptText() -> String {
+        if let oppSan = drillLastOppSan {
+            return "After \(MoveSpeechFormatter.speakableMove(san: oppSan)), your move as \(drillBoard.turn.displayName)."
+        }
+        return "Move \(drillBoard.fullmoveNumber), your move as \(drillBoard.turn.displayName)."
+    }
+
+    private func speakCurrentDrillPrompt() {
+        guard otbController.isActive && activeTab == .drill else { return }
+        bindDrillOTBHandler()
+        otbController.speak(currentDrillVoicePromptText(), resumeListeningAfter: true)
+    }
+
     private func prepareDrill() {
+        drillAutoAdvanceTask?.cancel()
         guard let line = currentLine else {
             drillCardIds = []
             return
@@ -1472,6 +1842,7 @@ private struct CourseDetailSheet: View {
         let oppPrev = DailyCoachPlanner.precedingMove(for: seq)
         drillBoard = board
         drillLastMove = oppPrev.map { ($0.from, $0.to) }
+        drillLastOppSan = oppPrev?.san
         drillShownAt = Date()
         drillHintLevel = 0
         drillHadMistake = false

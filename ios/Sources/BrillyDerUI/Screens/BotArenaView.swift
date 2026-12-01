@@ -127,6 +127,7 @@ public struct BotArenaView: View {
     @State private var arenaTask: Task<Void, Never>? = nil
     @State private var hintTask: Task<Void, Never>? = nil
     @State private var matchGeneration: Int = 0
+    @State private var otbController = OTBVoiceController()
 
     // Bot picker modal state
     private enum PickerTarget: Identifiable {
@@ -228,21 +229,42 @@ public struct BotArenaView: View {
 
     public var body: some View {
         VStack(spacing: 12) {
-            // Mode Switcher: Play vs Bot | Bot vs Bot
-            Picker("Arena Mode", selection: $mode) {
-                ForEach(ArenaMode.allCases) { m in
-                    Text(m.rawValue).tag(m)
+            // Mode Switcher: Play vs Bot | Bot vs Bot + OTB Eyes-Free Mode Toggle Pill
+            HStack(spacing: 8) {
+                Picker("Arena Mode", selection: $mode) {
+                    ForEach(ArenaMode.allCases) { m in
+                        Text(m.rawValue).tag(m)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: mode) { _, _ in
+                    if suppressNextModeReset {
+                        suppressNextModeReset = false
+                        return
+                    }
+                    stopMatchLoop()
+                    resetBoardForCurrentSetup(autoStart: false)
+                    setupExpanded = true
+                    if otbController.isActive {
+                        otbController.shouldAutoResumeListening = (mode == .playVsBot)
+                    }
+                }
+
+                OTBModeTogglePill(
+                    isActive: otbController.isActive,
+                    state: otbController.state,
+                    surfaceStyle: store.surfaceStyle
+                ) {
+                    toggleOTBMode()
                 }
             }
-            .pickerStyle(.segmented)
-            .onChange(of: mode) { _, _ in
-                if suppressNextModeReset {
-                    suppressNextModeReset = false
-                    return
-                }
-                stopMatchLoop()
-                resetBoardForCurrentSetup(autoStart: false)
-                setupExpanded = true
+
+            if otbController.isActive {
+                OTBStatusBar(
+                    controller: otbController,
+                    surfaceStyle: store.surfaceStyle,
+                    onRepeatLastMove: { repeatLastMoveOTB() }
+                )
             }
 
             // Collapsible Matchup & Openings Setup Card
@@ -310,12 +332,18 @@ public struct BotArenaView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active && isMatchRunning {
-                pauseMatchLoop()
+            if phase != .active {
+                if isMatchRunning {
+                    pauseMatchLoop()
+                }
+                if otbController.isActive {
+                    otbController.deactivate()
+                }
             }
         }
         .onDisappear {
             stopMatchLoop()
+            otbController.deactivate()
         }
         .sheet(item: $activeBotPicker) { target in
             BotProfilePickerSheet(
@@ -1165,6 +1193,11 @@ public struct BotArenaView: View {
                 }
 
                 self.applyArenaMove(decision.move, sourceLabel: decision.source.badgeLabel, evalScore: decision.evalScore)
+                if self.otbController.isActive, let last = self.moveHistory.last {
+                    let sideWord = (last.id % 2 == 1) ? "White" : "Black"
+                    let spoken = MoveSpeechFormatter.speakableMove(san: last.san)
+                    self.otbController.speak("\(sideWord) plays \(spoken)", resumeListeningAfter: false)
+                }
                 if self.isGameOver {
                     self.isMatchRunning = false
                     return
@@ -1214,6 +1247,14 @@ public struct BotArenaView: View {
             self.isThinking = false
             if let decision {
                 self.applyArenaMove(decision.move, sourceLabel: decision.source.badgeLabel, evalScore: decision.evalScore)
+                if self.otbController.isActive, let last = self.moveHistory.last {
+                    let spoken = MoveSpeechFormatter.speakableMove(san: last.san)
+                    if self.isGameOver {
+                        self.otbController.speak("\(spoken). \(self.statusBanner)", resumeListeningAfter: false)
+                    } else {
+                        self.otbController.speak(spoken, resumeListeningAfter: self.mode == .playVsBot)
+                    }
+                }
             } else {
                 self.evaluateGameOver()
             }
@@ -1249,9 +1290,16 @@ public struct BotArenaView: View {
         hintTask?.cancel()
         hintArrow = nil
         applyArenaMove(move, sourceLabel: "You", evalScore: nil)
-        if !isGameOver {
-            triggerSingleBotReplyInPlayMode()
+        if isGameOver {
+            if otbController.isActive {
+                otbController.speak(statusBanner, resumeListeningAfter: false)
+            }
+            return
         }
+        if otbController.isActive {
+            otbController.pauseListening()
+        }
+        triggerSingleBotReplyInPlayMode()
     }
 
     private func triggerSingleBotReplyInPlayMode() {
@@ -1290,6 +1338,14 @@ public struct BotArenaView: View {
             self.isThinking = false
             if let decision {
                 self.applyArenaMove(decision.move, sourceLabel: decision.source.badgeLabel, evalScore: decision.evalScore)
+                if self.otbController.isActive, let last = self.moveHistory.last {
+                    let spoken = MoveSpeechFormatter.speakableMove(san: last.san)
+                    if self.isGameOver {
+                        self.otbController.speak("\(spoken). \(self.statusBanner)", resumeListeningAfter: false)
+                    } else {
+                        self.otbController.speak(spoken, resumeListeningAfter: self.mode == .playVsBot)
+                    }
+                }
             } else {
                 self.evaluateGameOver()
             }
@@ -1418,7 +1474,85 @@ public struct BotArenaView: View {
                 hintArrow = BoardArrow(from: m.from.algebraic, to: m.to.algebraic, color: .best)
                 statusBanner = "Hint: Consider \(san) (\(ev.score.display))"
                 store.triggerHaptic(.move)
+                if otbController.isActive {
+                    otbController.speak("Consider \(MoveSpeechFormatter.speakableMove(san: san))", resumeListeningAfter: isHumanTurn)
+                }
             }
+        }
+    }
+
+    // MARK: - Over-the-Board (OTB) Eyes-Free Mode Handlers
+
+    private func toggleOTBMode() {
+        store.triggerHaptic(.move)
+        if otbController.isActive {
+            otbController.deactivate()
+            return
+        }
+        otbController.onTranscript = { transcript in
+            handleOTBTranscript(transcript)
+        }
+        let listenAfter = (mode == .playVsBot && isHumanTurn)
+        otbController.shouldAutoResumeListening = listenAfter
+        let welcome: String
+        if mode == .playVsBot {
+            if let last = moveHistory.last {
+                welcome = "Over-the-board mode active. Last move was \(MoveSpeechFormatter.speakableMove(san: last.san)). \(isHumanTurn ? "Your turn." : "")"
+            } else {
+                welcome = "Over-the-board mode active against \(playOpponentBot.displayName). \(isHumanTurn ? "Your move as \(resolvedHumanColor.displayName)." : "Waiting for \(playOpponentBot.displayName).")"
+            }
+        } else {
+            welcome = "Over-the-board commentary active for \(whiteBot.displayName) versus \(blackBot.displayName)."
+        }
+        otbController.activate(welcomeAnnouncement: welcome)
+    }
+
+    private func repeatLastMoveOTB() {
+        guard otbController.isActive else { return }
+        if let last = moveHistory.last {
+            let sideWord = (last.id % 2 == 1) ? "White" : "Black"
+            let spoken = MoveSpeechFormatter.speakableMove(san: last.san)
+            otbController.speak("Last move, \(sideWord) played \(spoken).", resumeListeningAfter: mode == .playVsBot && isHumanTurn)
+        } else {
+            otbController.speak("No moves played yet. \(mode == .playVsBot ? "Your turn as \(resolvedHumanColor.displayName)." : "")", resumeListeningAfter: mode == .playVsBot && isHumanTurn)
+        }
+    }
+
+    private func handleOTBTranscript(_ transcript: String) {
+        let parsed = SpokenMoveParser.parse(transcript: transcript, on: board)
+        switch parsed {
+        case .command(.repeatLastMove):
+            repeatLastMoveOTB()
+        case .command(.undo):
+            guard mode == .playVsBot && !moveHistory.isEmpty && !isThinking else {
+                otbController.speak("No move to undo.", resumeListeningAfter: mode == .playVsBot && isHumanTurn)
+                return
+            }
+            takebackPlayMove()
+            if let last = moveHistory.last {
+                let spoken = MoveSpeechFormatter.speakableMove(san: last.san)
+                otbController.speak("Move taken back. Back after \(spoken), your turn.", resumeListeningAfter: isHumanTurn)
+            } else {
+                otbController.speak("Move taken back. Back to the starting position, your turn.", resumeListeningAfter: isHumanTurn)
+            }
+        case .command(.evaluation):
+            let evalSpeech = MoveSpeechFormatter.speakableEvaluation(liveScore)
+            otbController.speak(evalSpeech, resumeListeningAfter: mode == .playVsBot && isHumanTurn)
+        case .command(.hint):
+            if isHumanTurn {
+                requestHint()
+            } else {
+                otbController.speak("Hint is available on your turn.", resumeListeningAfter: false)
+            }
+        case .move(let move, san: _):
+            guard mode == .playVsBot && isHumanTurn else { return }
+            handleHumanMove(move)
+        case .ambiguous:
+            store.triggerHaptic(.error)
+            otbController.speak("Ambiguous move, specify file or rank", resumeListeningAfter: mode == .playVsBot && isHumanTurn)
+        case .unrecognized:
+            store.triggerHaptic(.error)
+            otbController.speak("Illegal move, try again", resumeListeningAfter: mode == .playVsBot && isHumanTurn)
         }
     }
 
@@ -1484,7 +1618,7 @@ public struct BotArenaView: View {
 
 // MARK: - Bot Profile Picker Sheet
 
-private struct BotProfilePickerSheet: View {
+struct BotProfilePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     let title: String
