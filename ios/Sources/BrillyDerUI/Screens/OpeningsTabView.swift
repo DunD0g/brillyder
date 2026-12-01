@@ -744,11 +744,6 @@ private struct CourseDetailSheet: View {
     @State private var setupPlansExpanded: Bool = false
     @State private var dummyAnyLine: Bool = false
 
-    // Over-the-Board (OTB) Eyes-Free Mode controller shared by Drill & Spar
-    @State private var otbController = OTBVoiceController()
-    @State private var drillAutoAdvanceTask: Task<Void, Never>? = nil
-    @State private var drillLastOppSan: String? = nil
-
     // Walkthrough state
     @State private var walkStep: Int = 0
     @State private var isAutoPlaying: Bool = false
@@ -796,14 +791,6 @@ private struct CourseDetailSheet: View {
                         }
                         .pickerStyle(.segmented)
 
-                        if otbController.isActive {
-                            OTBStatusBar(
-                                controller: otbController,
-                                surfaceStyle: store.surfaceStyle,
-                                onRepeatLastMove: { repeatOTBPrompt() }
-                            )
-                        }
-
                         switch activeTab {
                         case .lines:
                             linesHubView
@@ -815,11 +802,9 @@ private struct CourseDetailSheet: View {
                             OpeningSparView(
                                 course: course,
                                 selectedLineIndex: $selectedLineIndex,
-                                otbController: otbController,
                                 isActiveTab: activeTab == .spar,
                                 recallProvider: { lineRecallStats($0) },
                                 onOpenInAnalyze: {
-                                    otbController.deactivate()
                                     dismiss()
                                 }
                             )
@@ -837,15 +822,6 @@ private struct CourseDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .automatic) {
-                    OTBModeTogglePill(
-                        isActive: otbController.isActive,
-                        state: otbController.state,
-                        surfaceStyle: store.surfaceStyle
-                    ) {
-                        toggleOTBMode()
-                    }
-                }
                 if isDeletableCustom {
                     ToolbarItem(placement: .automatic) {
                         Button(role: .destructive) {
@@ -866,8 +842,6 @@ private struct CourseDetailSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") {
                         isAutoPlaying = false
-                        drillAutoAdvanceTask?.cancel()
-                        otbController.deactivate()
                         dismiss()
                     }
                 }
@@ -878,7 +852,6 @@ private struct CourseDetailSheet: View {
                 titleVisibility: .visible
             ) {
                 Button("Delete Course & Cards", role: .destructive) {
-                    otbController.deactivate()
                     store.deleteCustomCourse(id: course.id)
                     dismiss()
                 }
@@ -891,13 +864,8 @@ private struct CourseDetailSheet: View {
             }
             .onChange(of: activeTab) { _, newTab in
                 isAutoPlaying = false
-                drillAutoAdvanceTask?.cancel()
                 if newTab == .drill {
                     prepareDrill()
-                    if otbController.isActive {
-                        bindDrillOTBHandler()
-                        speakCurrentDrillPrompt()
-                    }
                 } else if newTab == .walkthrough && walkLayout == .tree {
                     refreshTreeCache()
                 }
@@ -912,16 +880,10 @@ private struct CourseDetailSheet: View {
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active {
                     isAutoPlaying = false
-                    drillAutoAdvanceTask?.cancel()
-                    if otbController.isActive {
-                        otbController.deactivate()
-                    }
                 }
             }
             .onDisappear {
                 isAutoPlaying = false
-                drillAutoAdvanceTask?.cancel()
-                otbController.deactivate()
             }
             .task(id: isAutoPlaying) {
                 guard isAutoPlaying, let line = currentLine else { return }
@@ -935,37 +897,6 @@ private struct CourseDetailSheet: View {
                     }
                 }
             }
-        }
-    }
-
-    private func toggleOTBMode() {
-        store.triggerHaptic(.move)
-        if otbController.isActive {
-            drillAutoAdvanceTask?.cancel()
-            otbController.deactivate()
-            return
-        }
-        // If user taps OTB from Lines / Walk / Counters, hop straight into Drill so they can immediately speak moves!
-        if activeTab != .drill && activeTab != .spar {
-            activeTab = .drill
-            prepareDrill()
-        }
-        if activeTab == .drill {
-            bindDrillOTBHandler()
-            otbController.shouldAutoResumeListening = true
-            otbController.activate(welcomeAnnouncement: "Over-the-board drill active for \(course.name). \(currentDrillVoicePromptText())")
-        } else {
-            otbController.shouldAutoResumeListening = true
-            otbController.activate(welcomeAnnouncement: "Over-the-board sparring active for \(course.name).")
-        }
-    }
-
-    private func repeatOTBPrompt() {
-        guard otbController.isActive else { return }
-        if activeTab == .drill {
-            speakCurrentDrillPrompt()
-        } else {
-            otbController.repeatText()
         }
     }
 
@@ -1579,9 +1510,6 @@ private struct CourseDetailSheet: View {
                     recallProvider: { lineRecallStats($0) }
                 ) {
                     prepareDrill()
-                    if otbController.isActive {
-                        speakCurrentDrillPrompt()
-                    }
                     store.triggerHaptic(.move)
                 }
             }
@@ -1629,7 +1557,7 @@ private struct CourseDetailSheet: View {
                         highlights: hintHighlights,
                         moveBadge: drillSolvedBadge
                     ) { move in
-                        handleDrillMoveAttempt(move, card: card, ann: ann, fromVoice: false)
+                        handleDrillMoveAttempt(move, card: card, ann: ann)
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
@@ -1648,7 +1576,7 @@ private struct CourseDetailSheet: View {
 
                     HStack(spacing: 10) {
                         Button {
-                            triggerDrillHint(card: card, speakViaOTB: otbController.isActive)
+                            triggerDrillHint(card: card)
                         } label: {
                             Label(
                                 drillHintLevel == 0 ? "Hint" : (drillHintLevel == 1 ? "Show Arrow" : "Arrow Shown"),
@@ -1666,12 +1594,8 @@ private struct CourseDetailSheet: View {
                         .opacity((drillSolved || drillHintLevel >= 2) ? 0.50 : 1.0)
 
                         Button {
-                            drillAutoAdvanceTask?.cancel()
                             drillIdx = (safeIdx + 1) % drillCardIds.count
                             loadDrillCard()
-                            if otbController.isActive {
-                                speakCurrentDrillPrompt()
-                            }
                         } label: {
                             Text(drillSolved ? "Next Card" : "Skip")
                                 .font(.subheadline.weight(.bold))
@@ -1688,7 +1612,7 @@ private struct CourseDetailSheet: View {
         }
     }
 
-    private func handleDrillMoveAttempt(_ move: ChessMove, card: FsrsOpeningCard, ann: MoveAnnotation?, fromVoice: Bool) {
+    private func handleDrillMoveAttempt(_ move: ChessMove, card: FsrsOpeningCard, ann: MoveAnnotation?) {
         guard !drillSolved else { return }
         let elapsedMs = Int(Date().timeIntervalSince(drillShownAt) * 1000.0)
         let usedHint = drillHintLevel > 0
@@ -1710,20 +1634,6 @@ private struct CourseDetailSheet: View {
                 store.triggerHaptic(.success)
                 drillFeedback = "Got it (\(card.expectedSan))! Scheduled soon after your earlier miss."
             }
-
-            if otbController.isActive {
-                let spoken = MoveSpeechFormatter.speakableMove(san: card.expectedSan)
-                otbController.speak("Locked in, \(spoken).", resumeListeningAfter: false)
-                drillAutoAdvanceTask?.cancel()
-                let nextIdx = (drillIdx + 1) % max(1, drillCardIds.count)
-                drillAutoAdvanceTask = Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(1600))
-                    guard !Task.isCancelled, activeTab == .drill, otbController.isActive else { return }
-                    drillIdx = nextIdx
-                    loadDrillCard()
-                    speakCurrentDrillPrompt()
-                }
-            }
         } else {
             var temp = drillBoard
             let playedSan = (try? temp.apply(move).san) ?? move.uci
@@ -1739,81 +1649,27 @@ private struct CourseDetailSheet: View {
             }
             if let trap {
                 drillFeedback = "Trap (\(playedSan)): \(trap.reason)"
-                if otbController.isActive {
-                    otbController.speak("Trap. \(trap.reason) Try again.", resumeListeningAfter: true)
-                }
             } else {
                 drillFeedback = "Played \(playedSan) — try a different repertoire move, or tap Hint."
-                if otbController.isActive {
-                    otbController.speak("Not the repertoire move, try again.", resumeListeningAfter: true)
-                }
             }
         }
     }
 
-    private func triggerDrillHint(card: FsrsOpeningCard, speakViaOTB: Bool) {
+    private func triggerDrillHint(card: FsrsOpeningCard) {
         guard !drillSolved,
               let legal = DailyCoachPlanner.legalMove(uci: card.expectedUci, on: drillBoard) else { return }
         if drillHintLevel == 0 {
             drillHintLevel = 1
             let pName = drillBoard[legal.from]?.type.displayName ?? "piece"
             drillFeedback = "Hint: Look at your \(pName) on \(legal.from.algebraic)!"
-            if speakViaOTB && otbController.isActive {
-                otbController.speak("Hint. Look at your \(pName) on \(MoveSpeechFormatter.speakableMove(san: legal.from.algebraic)).", resumeListeningAfter: true)
-            }
         } else if drillHintLevel == 1 {
             drillHintLevel = 2
             drillFeedback = "Arrow revealed: play \(card.expectedSan) (\(legal.from.algebraic) → \(legal.to.algebraic))."
-            if speakViaOTB && otbController.isActive {
-                otbController.speak("Play \(MoveSpeechFormatter.speakableMove(san: card.expectedSan)).", resumeListeningAfter: true)
-            }
         }
         store.triggerHaptic(.move)
     }
 
-    private func bindDrillOTBHandler() {
-        otbController.onTranscript = { transcript in
-            guard activeTab == .drill,
-                  drillIdx < drillCardIds.count,
-                  let card = store.fsrsCards.first(where: { $0.cardId == drillCardIds[drillIdx] }) else { return }
-            let ann = currentLine?.annotations.first { $0.ply == card.ply }
-            let parsed = SpokenMoveParser.parse(transcript: transcript, on: drillBoard)
-            switch parsed {
-            case .command(.repeatLastMove):
-                speakCurrentDrillPrompt()
-            case .command(.hint):
-                triggerDrillHint(card: card, speakViaOTB: true)
-            case .command(.evaluation):
-                otbController.speak("Card \(drillIdx + 1) of \(drillCardIds.count). Recall \(FSRS6Scheduler.recallProbability(for: card)) percent.", resumeListeningAfter: !drillSolved)
-            case .command(.undo):
-                otbController.speak("Undo is available in Spar mode.", resumeListeningAfter: !drillSolved)
-            case .move(let move, san: _):
-                handleDrillMoveAttempt(move, card: card, ann: ann, fromVoice: true)
-            case .ambiguous:
-                store.triggerHaptic(.error)
-                otbController.speak("Ambiguous move, specify file or rank", resumeListeningAfter: true)
-            case .unrecognized:
-                store.triggerHaptic(.error)
-                otbController.speak("Illegal move, try again", resumeListeningAfter: true)
-            }
-        }
-    }
-
-    private func currentDrillVoicePromptText() -> String {
-        if let oppSan = drillLastOppSan {
-            return "After \(MoveSpeechFormatter.speakableMove(san: oppSan)), your move as \(drillBoard.turn.displayName)."
-        }
-        return "Move \(drillBoard.fullmoveNumber), your move as \(drillBoard.turn.displayName)."
-    }
-
-    private func speakCurrentDrillPrompt() {
-        guard otbController.isActive && activeTab == .drill else { return }
-        bindDrillOTBHandler()
-        otbController.speak(currentDrillVoicePromptText(), resumeListeningAfter: true)
-    }
-
     private func prepareDrill() {
-        drillAutoAdvanceTask?.cancel()
         guard let line = currentLine else {
             drillCardIds = []
             return
@@ -1842,7 +1698,6 @@ private struct CourseDetailSheet: View {
         let oppPrev = DailyCoachPlanner.precedingMove(for: seq)
         drillBoard = board
         drillLastMove = oppPrev.map { ($0.from, $0.to) }
-        drillLastOppSan = oppPrev?.san
         drillShownAt = Date()
         drillHintLevel = 0
         drillHadMistake = false

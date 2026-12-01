@@ -311,7 +311,6 @@ struct OpeningSparView: View {
 
     let course: OpeningCourse
     @Binding var selectedLineIndex: Int
-    let otbController: OTBVoiceController
     let isActiveTab: Bool
     let recallProvider: (OpeningLine) -> (recallPct: Int, reviewedCount: Int, dueCount: Int)
     let onOpenInAnalyze: () -> Void
@@ -372,7 +371,7 @@ struct OpeningSparView: View {
                 surfaceStyle: store.surfaceStyle,
                 recallProvider: recallProvider
             ) {
-                resetSparGame(speakPrompt: otbController.isActive)
+                resetSparGame()
             }
 
             // 2. Compact Spar Setup Bar (Bot Strength + Start Mode + Eval Toggle)
@@ -410,7 +409,7 @@ struct OpeningSparView: View {
                     if startMode == .fromTabiya && sparAnyLine {
                         sparAnyLine = false
                     }
-                    resetSparGame(speakPrompt: otbController.isActive)
+                    resetSparGame()
                 }
             }
 
@@ -462,7 +461,7 @@ struct OpeningSparView: View {
                 lastMove: lastMoveHighlight,
                 arrows: hintArrow.map { [$0] } ?? []
             ) { move in
-                handleUserSparMove(move, fromVoice: false)
+                handleUserSparMove(move)
             }
 
             // 5. Compact Move Tape
@@ -498,7 +497,7 @@ struct OpeningSparView: View {
             // 6. Action Controls
             HStack(spacing: 8) {
                 Button {
-                    takebackSparMove(announceOTB: false)
+                    takebackSparMove()
                 } label: {
                     Label("Undo", systemImage: "arrow.uturn.backward")
                         .font(.caption.weight(.bold))
@@ -513,7 +512,7 @@ struct OpeningSparView: View {
                 .opacity((moveHistory.isEmpty || isThinking) ? 0.45 : 1.0)
 
                 Button {
-                    requestSparHint(speakViaOTB: otbController.isActive)
+                    requestSparHint()
                 } label: {
                     Label("Hint", systemImage: "lightbulb.fill")
                         .font(.caption.weight(.bold))
@@ -528,7 +527,7 @@ struct OpeningSparView: View {
                 .opacity(isUserTurn ? 1.0 : 0.45)
 
                 Button {
-                    resetSparGame(speakPrompt: otbController.isActive)
+                    resetSparGame()
                     store.triggerHaptic(.move)
                 } label: {
                     Label("Restart", systemImage: "arrow.counterclockwise")
@@ -560,22 +559,12 @@ struct OpeningSparView: View {
         .onAppear {
             if !hasBootstrapped {
                 hasBootstrapped = true
-                resetSparGame(speakPrompt: false)
-            }
-            if isActiveTab {
-                bindOTBHandler()
+                resetSparGame()
             }
         }
         .onChange(of: isActiveTab) { _, active in
-            if active {
-                bindOTBHandler()
-            } else {
+            if !active {
                 stopTasks()
-            }
-        }
-        .onChange(of: otbController.isActive) { _, active in
-            if active && isActiveTab {
-                bindOTBHandler()
             }
         }
         .onDisappear {
@@ -594,50 +583,6 @@ struct OpeningSparView: View {
         }
     }
 
-    // MARK: - OTB Voice Integration
-
-    private func bindOTBHandler() {
-        otbController.onTranscript = { transcript in
-            handleVoiceTranscript(transcript)
-        }
-        otbController.shouldAutoResumeListening = isUserTurn
-    }
-
-    func repeatLastMoveForOTB() {
-        guard otbController.isActive else { return }
-        if let last = moveHistory.last {
-            let sideWord = (last.id % 2 == 1) ? "White" : "Black"
-            let spoken = MoveSpeechFormatter.speakableMove(san: last.san)
-            otbController.speak("Last move, \(sideWord) played \(spoken)", resumeListeningAfter: isUserTurn)
-        } else {
-            otbController.speak("Starting position. Your move as \(userColor.displayName).", resumeListeningAfter: isUserTurn)
-        }
-    }
-
-    private func handleVoiceTranscript(_ transcript: String) {
-        let parsed = SpokenMoveParser.parse(transcript: transcript, on: board)
-        switch parsed {
-        case .command(.repeatLastMove):
-            repeatLastMoveForOTB()
-        case .command(.undo):
-            takebackSparMove(announceOTB: true)
-        case .command(.evaluation):
-            let evalSpeech = MoveSpeechFormatter.speakableEvaluation(liveScore)
-            otbController.speak(evalSpeech, resumeListeningAfter: isUserTurn)
-        case .command(.hint):
-            requestSparHint(speakViaOTB: true)
-        case .move(let move, san: _):
-            guard isUserTurn else { return }
-            handleUserSparMove(move, fromVoice: true)
-        case .ambiguous:
-            store.triggerHaptic(.error)
-            otbController.speak("Ambiguous move, specify file or rank", resumeListeningAfter: isUserTurn)
-        case .unrecognized:
-            store.triggerHaptic(.error)
-            otbController.speak("Illegal move, try again", resumeListeningAfter: isUserTurn)
-        }
-    }
-
     // MARK: - Sparring Engine & Book Tracking
 
     private func stopTasks() {
@@ -649,7 +594,7 @@ struct OpeningSparView: View {
         isThinking = false
     }
 
-    private func resetSparGame(speakPrompt: Bool) {
+    private func resetSparGame() {
         stopTasks()
         board = ChessBoard()
         moveHistory = []
@@ -681,8 +626,6 @@ struct OpeningSparView: View {
             bookStatusText = "Tabiya reached (\(line.title)) — play on vs \(botProfile.shortName)!"
             if board.turn != userColor {
                 triggerBotSparReply()
-            } else if speakPrompt && otbController.isActive {
-                otbController.speak("Tabiya ready. Your turn as \(userColor.displayName).", resumeListeningAfter: true)
             }
         } else {
             bookStatusTint = BrillyPalette.brillyTeal
@@ -690,8 +633,6 @@ struct OpeningSparView: View {
             bookStatusText = "Play into \(label) as \(userColor.displayName) vs \(botProfile.shortName)."
             if userColor == .black {
                 triggerBotSparReply()
-            } else if speakPrompt && otbController.isActive {
-                otbController.speak("Sparring \(course.name). Your move as White.", resumeListeningAfter: true)
             }
         }
     }
@@ -724,7 +665,7 @@ struct OpeningSparView: View {
             .replacingOccurrences(of: "?", with: "")
     }
 
-    private func handleUserSparMove(_ move: ChessMove, fromVoice: Bool) {
+    private func handleUserSparMove(_ move: ChessMove) {
         guard isUserTurn else { return }
         hintTask?.cancel()
         hintArrow = nil
@@ -754,17 +695,9 @@ struct OpeningSparView: View {
 
         appendMoveRecord(move: move, san: applied.san, wasBook: wasInBook, evalScore: nil)
 
-        if isGameOver {
-            if otbController.isActive {
-                otbController.speak(bookStatusText, resumeListeningAfter: false)
-            }
-            return
+        if !isGameOver {
+            triggerBotSparReply()
         }
-
-        if otbController.isActive {
-            otbController.pauseListening()
-        }
-        triggerBotSparReply()
     }
 
     private func triggerBotSparReply() {
@@ -830,15 +763,6 @@ struct OpeningSparView: View {
             }
 
             self.appendMoveRecord(move: decision.move, san: applied.san, wasBook: isBookReply, evalScore: decision.evalScore)
-
-            if self.otbController.isActive {
-                let spokenMove = MoveSpeechFormatter.speakableMove(san: applied.san)
-                if self.isGameOver {
-                    self.otbController.speak("\(spokenMove). \(self.bookStatusText)", resumeListeningAfter: false)
-                } else {
-                    self.otbController.speak(spokenMove, resumeListeningAfter: true)
-                }
-            }
         }
     }
 
@@ -893,7 +817,7 @@ struct OpeningSparView: View {
         }
     }
 
-    private func takebackSparMove(announceOTB: Bool) {
+    private func takebackSparMove() {
         guard !moveHistory.isEmpty && !isThinking else { return }
         stopTasks()
         hintArrow = nil
@@ -914,21 +838,12 @@ struct OpeningSparView: View {
         bookStatusText = "Took back move — your turn as \(userColor.displayName)."
         store.triggerHaptic(.move)
 
-        if announceOTB && otbController.isActive {
-            if let last = moveHistory.last {
-                let spoken = MoveSpeechFormatter.speakableMove(san: last.san)
-                otbController.speak("Move taken back. Back after \(spoken), your turn.", resumeListeningAfter: isUserTurn)
-            } else {
-                otbController.speak("Move taken back. Back to starting position, your turn.", resumeListeningAfter: isUserTurn)
-            }
-        }
-
         if board.turn != userColor && !isGameOver {
             triggerBotSparReply()
         }
     }
 
-    private func requestSparHint(speakViaOTB: Bool) {
+    private func requestSparHint() {
         guard isUserTurn else { return }
         hintTask?.cancel()
 
@@ -941,9 +856,6 @@ struct OpeningSparView: View {
                 bookStatusTint = BrillyPalette.goldAmber
                 bookStatusText = "Book Hint: Play \(applied.san)"
                 store.triggerHaptic(.move)
-                if speakViaOTB && otbController.isActive {
-                    otbController.speak("Book hint, \(MoveSpeechFormatter.speakableMove(san: applied.san))", resumeListeningAfter: true)
-                }
                 return
             }
         }
@@ -961,9 +873,6 @@ struct OpeningSparView: View {
                 bookStatusTint = BrillyPalette.goldAmber
                 bookStatusText = "Engine Hint: Consider \(san) (\(ev.score.display))"
                 store.triggerHaptic(.move)
-                if speakViaOTB && otbController.isActive {
-                    otbController.speak("Consider \(MoveSpeechFormatter.speakableMove(san: san))", resumeListeningAfter: true)
-                }
             }
         }
     }
