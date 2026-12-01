@@ -357,7 +357,20 @@ private struct BrillyLaunchTransitionOverlay: View {
                     BrillyLogoMark(size: 70, circular: true)
                 }
 
-                BrillyWordmarkView(fontSize: 28)
+                VStack(spacing: 5) {
+                    BrillyWordmarkView(fontSize: 28)
+                    HStack(spacing: 5) {
+                        Text("Brilliant !!")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(BrillyPalette.brillyTeal)
+                        Text("·")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.6))
+                        Text("Blunder ??")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(BrillyPalette.blunderRose)
+                    }
+                }
 
                 HStack(spacing: 8) {
                     ProgressView()

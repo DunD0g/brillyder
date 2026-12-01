@@ -233,7 +233,7 @@ public struct BrillyWelcomeGuideSheet: View {
                     }
                 }
 
-                BrillyWordmarkView(fontSize: 32, uppercase: false, showSlash: true)
+                BrillyOriginMorphWordmark(fontSize: 32, showOriginCaption: true, interactiveReplay: true)
 
                 Text("Your private, offline chess coach — built to turn your real games and openings into quick daily practice.")
                     .font(.subheadline.weight(.medium))

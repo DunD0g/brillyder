@@ -194,3 +194,271 @@ public struct BrillyWordmarkView: View {
         .accessibilityLabel("BrillyDer")
     }
 }
+
+/// Animated brand origin wordmark that visibly mashes **`Brilliant (!!)`** and **`Blunder (??)`**
+/// together into **`Brilly/Der`**, so first-time players instantly decode the name.
+/// Respects Reduce Motion and supports tap-to-replay.
+public struct BrillyOriginMorphWordmark: View {
+    public let fontSize: CGFloat
+    public let showOriginCaption: Bool
+    public let interactiveReplay: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var morphNS
+
+    private enum MorphPhase: Equatable {
+        case enter
+        case split
+        case highlight
+        case merged
+    }
+
+    @State private var phase: MorphPhase = .enter
+    @State private var sparkExpanded: Bool = false
+    @State private var sparkOpacity: Double = 0
+    @State private var sequenceTask: Task<Void, Never>? = nil
+
+    public init(
+        fontSize: CGFloat = 32,
+        showOriginCaption: Bool = true,
+        interactiveReplay: Bool = true
+    ) {
+        self.fontSize = fontSize
+        self.showOriginCaption = showOriginCaption
+        self.interactiveReplay = interactiveReplay
+    }
+
+    private var tealGradient: LinearGradient {
+        LinearGradient(
+            colors: [Color(hex: 0x5EEAD4), Color(hex: 0x2DD4BF), Color(hex: 0x06B6D4)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    private var roseGradient: LinearGradient {
+        LinearGradient(
+            colors: [Color(hex: 0xFDA4AF), Color(hex: 0xFB7185), Color(hex: 0xF43F5E)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
+
+    private var slashGradient: LinearGradient {
+        LinearGradient(
+            colors: [
+                Color(hex: 0x67E8F9).opacity(0.92),
+                Color.white.opacity(0.80),
+                Color(hex: 0xFDA4AF).opacity(0.92),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+    }
+
+    public var body: some View {
+        VStack(spacing: 6) {
+            ZStack {
+                // Collision spark burst when Brilliant + Blunder snap into Brilly/Der
+                Circle()
+                    .strokeBorder(
+                        AngularGradient(
+                            colors: [
+                                BrillyPalette.brillyTeal,
+                                Color.white,
+                                BrillyPalette.blunderRose,
+                                BrillyPalette.brillyTeal,
+                            ],
+                            center: .center
+                        ),
+                        lineWidth: sparkExpanded ? 1.5 : 3.5
+                    )
+                    .frame(width: sparkExpanded ? 88 : 18, height: sparkExpanded ? 88 : 18)
+                    .opacity(sparkOpacity)
+                    .blur(radius: sparkExpanded ? 2.5 : 0.5)
+                    .allowsHitTesting(false)
+
+                if phase != .merged {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
+                            Text("!!")
+                                .font(.system(size: fontSize * 0.44, weight: .black, design: .rounded))
+                                .foregroundStyle(Color(hex: 0x22D3EE))
+                                .padding(.trailing, 3)
+                                .offset(y: -fontSize * 0.14)
+                                .opacity(phase == .enter ? 0 : 1)
+
+                            Text("Brill")
+                                .font(.system(size: fontSize * 0.84, weight: .black, design: .rounded))
+                                .tracking(-0.3)
+                                .foregroundStyle(tealGradient)
+                                .matchedGeometryEffect(id: "brillCore", in: morphNS, properties: .position)
+
+                            Text("iant")
+                                .font(.system(size: fontSize * 0.84, weight: .black, design: .rounded))
+                                .tracking(-0.3)
+                                .foregroundStyle(tealGradient)
+                                .opacity(phase == .highlight ? 0.16 : 0.92)
+                                .blur(radius: phase == .highlight ? 1.6 : 0)
+                                .scaleEffect(phase == .highlight ? 0.90 : 1.0, anchor: .leading)
+                        }
+                        .offset(x: phase == .enter ? -18 : 0)
+                        .opacity(phase == .enter ? 0 : 1)
+
+                        Text("+")
+                            .font(.system(size: fontSize * 0.58, weight: .bold, design: .rounded))
+                            .foregroundStyle(BrillyPalette.inkSecondary.opacity(phase == .highlight ? 0.28 : 0.80))
+                            .scaleEffect(phase == .highlight ? 0.8 : 1.0)
+                            .opacity(phase == .enter ? 0 : 1)
+
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
+                            Text("Blun")
+                                .font(.system(size: fontSize * 0.84, weight: .black, design: .rounded))
+                                .tracking(-0.3)
+                                .foregroundStyle(roseGradient)
+                                .opacity(phase == .highlight ? 0.16 : 0.92)
+                                .blur(radius: phase == .highlight ? 1.6 : 0)
+                                .scaleEffect(phase == .highlight ? 0.90 : 1.0, anchor: .trailing)
+
+                            Text("der")
+                                .font(.system(size: fontSize * 0.84, weight: .black, design: .rounded))
+                                .tracking(-0.3)
+                                .foregroundStyle(roseGradient)
+                                .matchedGeometryEffect(id: "derCore", in: morphNS, properties: .position)
+
+                            Text("??")
+                                .font(.system(size: fontSize * 0.44, weight: .black, design: .rounded))
+                                .foregroundStyle(Color(hex: 0xFB7185))
+                                .padding(.leading, 3)
+                                .offset(y: -fontSize * 0.14)
+                                .opacity(phase == .enter ? 0 : 1)
+                        }
+                        .offset(x: phase == .enter ? 18 : 0)
+                        .opacity(phase == .enter ? 0 : 1)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: max(1, fontSize * 0.04)) {
+                        HStack(alignment: .firstTextBaseline, spacing: 0) {
+                            Text("Brill")
+                                .font(.system(size: fontSize, weight: .black, design: .rounded))
+                                .tracking(-0.3)
+                                .foregroundStyle(tealGradient)
+                                .matchedGeometryEffect(id: "brillCore", in: morphNS, properties: .position)
+                            Text("y")
+                                .font(.system(size: fontSize, weight: .black, design: .rounded))
+                                .tracking(-0.3)
+                                .foregroundStyle(tealGradient)
+                                .transition(.scale(scale: 0.35).combined(with: .opacity))
+                        }
+
+                        Text("/")
+                            .font(.system(size: fontSize * 0.92, weight: .heavy, design: .rounded))
+                            .italic()
+                            .foregroundStyle(slashGradient)
+                            .padding(.horizontal, max(0.5, fontSize * 0.02))
+                            .transition(.scale(scale: 0.25).combined(with: .opacity))
+
+                        Text("Der")
+                            .font(.system(size: fontSize, weight: .black, design: .rounded))
+                            .tracking(-0.3)
+                            .foregroundStyle(roseGradient)
+                            .matchedGeometryEffect(id: "derCore", in: morphNS, properties: .position)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                }
+            }
+            .frame(height: fontSize * 1.35)
+
+            if showOriginCaption {
+                HStack(spacing: 6) {
+                    Text("Brilliant !!")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(BrillyPalette.brillyTeal)
+                    Text("+")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.65))
+                    Text("Blunder ??")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(BrillyPalette.blunderRose)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 3)
+                .background(
+                    Capsule()
+                        .fill(Color.white.opacity(0.06))
+                        .overlay(
+                            Capsule().strokeBorder(
+                                LinearGradient(
+                                    colors: [BrillyPalette.brillyTeal.opacity(0.35), BrillyPalette.blunderRose.opacity(0.35)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                ),
+                                lineWidth: 0.8
+                            )
+                        )
+                )
+                .opacity(phase == .merged ? 1 : 0)
+                .scaleEffect(phase == .merged ? 1 : 0.9)
+                .animation(.snappy(duration: 0.3), value: phase)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            guard interactiveReplay, !reduceMotion else { return }
+            runMorphSequence()
+        }
+        .onAppear {
+            if reduceMotion {
+                phase = .merged
+            } else {
+                runMorphSequence()
+            }
+        }
+        .onDisappear {
+            sequenceTask?.cancel()
+            sequenceTask = nil
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("BrillyDer — Brilliant plus Blunder")
+        .accessibilityHint(interactiveReplay ? "Double tap to replay logo animation" : "")
+    }
+
+    private func runMorphSequence() {
+        sequenceTask?.cancel()
+        sparkExpanded = false
+        sparkOpacity = 0
+        phase = .enter
+
+        sequenceTask = Task { @MainActor in
+            // 1. Slide in "!! Brilliant  +  Blunder ??"
+            try? await Task.sleep(for: .milliseconds(70))
+            guard !Task.isCancelled else { return }
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.82)) {
+                phase = .split
+            }
+
+            // 2. Dim "iant" & "Blun" so "Brill" + "der" pop out clearly
+            try? await Task.sleep(for: .milliseconds(720))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.36)) {
+                phase = .highlight
+            }
+
+            // 3. Snap together into "Brilly/Der" with a subtle dual-tone spark pulse
+            try? await Task.sleep(for: .milliseconds(460))
+            guard !Task.isCancelled else { return }
+            sparkExpanded = false
+            sparkOpacity = 0.85
+            withAnimation(.spring(response: 0.44, dampingFraction: 0.72)) {
+                phase = .merged
+            }
+            withAnimation(.easeOut(duration: 0.48)) {
+                sparkExpanded = true
+                sparkOpacity = 0
+            }
+        }
+    }
+}
