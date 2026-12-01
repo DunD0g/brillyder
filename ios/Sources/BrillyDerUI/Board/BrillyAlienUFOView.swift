@@ -129,7 +129,7 @@ public enum BrillyAlienMood: String, Sendable, Equatable, CaseIterable {
 
 /// Curated witty Brilly/Der, cosmic alien, and classic chess quips for Share Cards and live celebrations.
 public enum BrillyShareQuips {
-    public static func pool(for mood: BrillyAlienMood, vibe: VibeMode, calloutStyle: CalloutStyle = .brillyDer) -> [String] {
+    public static func pool(for mood: BrillyAlienMood, vibe: VibeMode, calloutStyle: CalloutStyle = .standard) -> [String] {
         switch (mood, calloutStyle) {
         case (.brilliant, .brillyDer):
             return [
@@ -204,6 +204,8 @@ public enum BrillyShareQuips {
         case (.book, .standard):
             return [
                 "Established opening theory — strong, principled setup.",
+                "Clean repertoire move — controlling key central squares.",
+                "Solid theory — well-prepared development into the middlegame.",
             ]
         case (.mistake, .brillyDer):
             return [
@@ -220,6 +222,8 @@ public enum BrillyShareQuips {
         case (.mistake, .standard):
             return [
                 "A key turning point — study the engine's sharper continuation.",
+                "Missed precision — review the tactical detail that shifts the eval.",
+                "Small inaccuracy — check the stronger candidate move.",
             ]
         case (.blunder, .brillyDer):
             return [
@@ -245,7 +249,7 @@ public enum BrillyShareQuips {
         }
     }
 
-    public static func quip(for mood: BrillyAlienMood, vibe: VibeMode, calloutStyle: CalloutStyle = .brillyDer, index: Int) -> String {
+    public static func quip(for mood: BrillyAlienMood, vibe: VibeMode, calloutStyle: CalloutStyle = .standard, index: Int) -> String {
         let items = pool(for: mood, vibe: vibe, calloutStyle: calloutStyle)
         guard !items.isEmpty else { return "" }
         let safeIdx = ((index % items.count) + items.count) % items.count

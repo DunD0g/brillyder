@@ -10,12 +10,15 @@ public struct BrillyWelcomeGuideSheet: View {
     @State private var page: Int = 0
     @State private var lichessInput: String = ""
     @State private var chessComInput: String = ""
+    @State private var initialLichess: String = ""
+    @State private var initialChessCom: String = ""
     @State private var previewMoveTick: Int = 0
     @State private var previewBoardTheme: BoardThemeID? = nil
     @State private var lockedHintMessage: String? = nil
+    @State private var previewBannerEvent: CelebrationEvent? = nil
 
     private static let totalPages = 4
-    private static let previewBaseBoard: ChessBoard = (try? ChessBoard(fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 5")) ?? ChessBoard()
+    private static let previewBaseBoard: ChessBoard = (try? ChessBoard(fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1")) ?? ChessBoard()
 
     public init() {}
 
@@ -42,25 +45,36 @@ public struct BrillyWelcomeGuideSheet: View {
                     .padding(.top, 8)
                     .padding(.bottom, 6)
 
-                    ScrollView {
-                        VStack(spacing: 14) {
-                            switch page {
-                            case 0:
-                                welcomeOverviewPage
-                            case 1:
-                                tailorExperiencePage
-                            case 2:
-                                boardAndAppearancePage
-                            default:
-                                quickSetupPage
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            VStack(spacing: 14) {
+                                Color.clear
+                                    .frame(height: 0)
+                                    .id("setup-top")
+
+                                switch page {
+                                case 0:
+                                    welcomeOverviewPage
+                                case 1:
+                                    tailorExperiencePage
+                                case 2:
+                                    boardAndAppearancePage
+                                default:
+                                    quickSetupPage
+                                }
+                            }
+                            .padding(.horizontal, 18)
+                            .padding(.top, 10)
+                            .padding(.bottom, 16)
+                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollDismissesKeyboard(.interactively)
+                        .onChange(of: page) { _, _ in
+                            withAnimation(.snappy(duration: 0.2)) {
+                                proxy.scrollTo("setup-top", anchor: .top)
                             }
                         }
-                        .padding(.horizontal, 18)
-                        .padding(.top, 10)
-                        .padding(.bottom, 16)
                     }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .scrollDismissesKeyboard(.interactively)
 
                     // Bottom Navigation Bar
                     HStack(spacing: 10) {
@@ -118,7 +132,7 @@ public struct BrillyWelcomeGuideSheet: View {
                     }
                     .padding(.horizontal, 18)
                     .padding(.vertical, 12)
-                    .background(Color(hex: 0x090E1A).opacity(0.86))
+                    .background(Color(hex: 0x090E1A).opacity(0.92).ignoresSafeArea(edges: .bottom))
                 }
             }
             .navigationTitle(pageTitle)
@@ -126,20 +140,55 @@ public struct BrillyWelcomeGuideSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(store.hasCompletedOnboarding ? "Done" : "Skip") {
-                        store.completeOnboarding()
-                        dismiss()
+                if store.hasCompletedOnboarding {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") {
+                            store.completeOnboarding(applyDefaultTab: true, forceSwitchTab: true)
+                            dismiss()
+                        }
+                        .foregroundStyle(BrillyPalette.brillyTeal)
+                        .fontWeight(.semibold)
                     }
-                    .foregroundStyle(BrillyPalette.inkSecondary)
+                } else {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Skip") {
+                            store.completeOnboarding()
+                            dismiss()
+                        }
+                        .foregroundStyle(BrillyPalette.inkSecondary)
+                    }
                 }
             }
             .onAppear {
                 lichessInput = store.lichessUsername
                 chessComInput = store.chessComUsername
+                initialLichess = store.lichessUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+                initialChessCom = store.chessComUsername.trimmingCharacters(in: .whitespacesAndNewlines)
                 previewBoardTheme = store.effectiveBoardTheme
+                refreshPreviewBanner()
+            }
+            .onChange(of: store.calloutStyle) { _, _ in
+                refreshPreviewBanner()
+            }
+            .onChange(of: store.vibeMode) { _, _ in
+                refreshPreviewBanner()
+            }
+            .onChange(of: store.effectiveEmojiPack) { _, _ in
+                refreshPreviewBanner()
+            }
+            .onChange(of: store.surfaceStyle) { _, _ in
+                store.triggerHaptic(.move)
             }
         }
+    }
+
+    private func refreshPreviewBanner() {
+        previewBannerEvent = CelebrationEvent(
+            kind: .brilliant,
+            vibe: store.vibeMode,
+            calloutStyle: store.calloutStyle,
+            emojiPack: store.effectiveEmojiPack
+        )
     }
 
     private var pageTitle: String {
@@ -157,8 +206,13 @@ public struct BrillyWelcomeGuideSheet: View {
         case 1: return "Next: Choose Board"
         case 2: return "Next: Connect Accounts"
         default:
-            let hasAnyHandle = !lichessInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                || !chessComInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let cleanLichess = lichessInput.trimmingCharacters(in: .whitespacesAndNewlines)
+            let cleanChessCom = chessComInput.trimmingCharacters(in: .whitespacesAndNewlines)
+            let hasAnyHandle = !cleanLichess.isEmpty || !cleanChessCom.isEmpty
+            let handlesChanged = cleanLichess != initialLichess || cleanChessCom != initialChessCom
+            if store.hasCompletedOnboarding {
+                return (handlesChanged && hasAnyHandle) ? "Save & Sync" : "Save Settings"
+            }
             return hasAnyHandle ? "Sync & Start" : "Start Exploring"
         }
     }
@@ -205,7 +259,9 @@ public struct BrillyWelcomeGuideSheet: View {
                     icon: "book.closed.fill",
                     tint: BrillyPalette.goldAmber,
                     title: "Learn Openings, Fix Blunders & Spar Bots",
-                    detail: "Your own game mistakes automatically become quick puzzles, and all \(store.starterCourses.count) opening courses let you walk through ideas, drill lines, or practice playing them against bots (400–3500 Elo)."
+                    detail: store.hasProAccess
+                        ? "Your own game mistakes automatically become quick puzzles, and all \(store.starterCourses.count) opening courses let you walk through ideas, drill lines, or practice playing them against bots (400–3500 Elo)."
+                        : "Your own game mistakes automatically become quick puzzles, and free starter opening courses (plus all \(store.starterCourses.count) courses in Pro) let you walk through ideas, drill lines, or practice against bots (400–3500 Elo)."
                 )
             }
         }
@@ -349,18 +405,15 @@ public struct BrillyWelcomeGuideSheet: View {
                     BrillyAlienUFOView(mood: .brilliant, size: 42, showBeam: false)
                 }
 
-                // Live Preview Toast
-                AlienCelebrationBanner(
-                    event: CelebrationEvent(
-                        kind: .brilliant,
-                        vibe: store.vibeMode,
-                        calloutStyle: store.calloutStyle,
-                        emojiPack: store.effectiveEmojiPack
-                    ),
-                    surfaceStyle: store.surfaceStyle,
-                    onDismiss: {}
-                )
-                .allowsHitTesting(false)
+                // Live Preview Toast (stable across unrelated toggles)
+                if let event = previewBannerEvent {
+                    AlienCelebrationBanner(
+                        event: event,
+                        surfaceStyle: store.surfaceStyle,
+                        onDismiss: {}
+                    )
+                    .allowsHitTesting(false)
+                }
             }
             .padding(14)
             .brillySurface(store.surfaceStyle, cornerRadius: 18)
@@ -373,19 +426,26 @@ public struct BrillyWelcomeGuideSheet: View {
         @Bindable var bindableStore = store
         let shownTheme = activePreviewTheme
         let isPreviewingLocked = !store.isBoardThemeUnlocked(shownTheme)
-        let previewFen = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - \(previewMoveTick % 12) \(5 + previewMoveTick)"
+        let turnStr = previewMoveTick.isMultiple(of: 2) ? "w" : "b"
+        let moveNum = 1 + previewMoveTick / 2
+        let previewFen = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R \(turnStr) KQkq - 0 \(moveNum)"
         let previewBoard = (try? ChessBoard(fen: previewFen)) ?? Self.previewBaseBoard
 
         return VStack(alignment: .leading, spacing: 14) {
             // Live Mini-Board Preview (exact 204x204 fixedSize so coordinates & pieces always render crisply!)
             VStack(spacing: 10) {
-                HStack {
+                HStack(spacing: 6) {
                     Text("LIVE BOARD PREVIEW")
                         .font(.caption2.weight(.bold))
                         .tracking(1.0)
                         .foregroundStyle(BrillyPalette.brillyTeal)
                     Spacer()
                     if shownTheme == .prismChaos {
+                        if isPreviewingLocked {
+                            Label("Pro", systemImage: "lock.fill")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(BrillyPalette.warpPurpleText)
+                        }
                         Button {
                             withAnimation(.easeInOut(duration: 0.25)) {
                                 previewMoveTick += 1
@@ -423,7 +483,7 @@ public struct BrillyWelcomeGuideSheet: View {
                 )
                 .environment(\.brillyPieceSet, store.effectivePieceSet)
                 .environment(\.brillyShowCoordinates, store.showBoardCoordinates)
-                .id("setup-board-\(shownTheme.rawValue)-\(store.effectivePieceSet.rawValue)-\(previewMoveTick)")
+                .id("setup-board-\(shownTheme.rawValue)-\(store.effectivePieceSet.rawValue)")
             }
             .frame(maxWidth: .infinity)
             .padding(14)
@@ -502,8 +562,8 @@ public struct BrillyWelcomeGuideSheet: View {
                     }
                 }
 
-                if let msg = lockedHintMessage {
-                    Label(msg, systemImage: "crown.fill")
+                if isPreviewingLocked {
+                    Label("Previewing \(shownTheme.title) (Pro theme) — your board stays \(store.effectiveBoardTheme.title) until you unlock Pro in Settings.", systemImage: "crown.fill")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(BrillyPalette.warpPurpleText)
                 }
@@ -523,6 +583,9 @@ public struct BrillyWelcomeGuideSheet: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                Text(store.surfaceStyle.subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(BrillyPalette.inkSecondary)
             }
             .padding(14)
             .brillySurface(store.surfaceStyle, cornerRadius: 18)
@@ -599,7 +662,7 @@ public struct BrillyWelcomeGuideSheet: View {
                         let selected = activeOfflinePreset == preset
                         let friendlyNote: String = switch preset {
                         case .fast:     "Instant"
-                        case .balanced: "Recommended"
+                        case .balanced: "Best"
                         case .deep:     "Thorough"
                         default:        "Max Pro"
                         }
@@ -635,6 +698,7 @@ public struct BrillyWelcomeGuideSheet: View {
                             }
                             .foregroundStyle(selected ? BrillyPalette.voidBg : BrillyPalette.inkPrimary)
                             .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 4)
                             .padding(.vertical, 8)
                             .background(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -656,7 +720,7 @@ public struct BrillyWelcomeGuideSheet: View {
                         .foregroundStyle(BrillyPalette.warpPurpleText)
                 }
 
-                Text("Runs 100% offline on your iPhone — Balanced gives fast, grandmaster-level move review.")
+                Text("Runs 100% offline on your device — Balanced gives fast, grandmaster-level move review.")
                     .font(.caption2)
                     .foregroundStyle(BrillyPalette.inkSecondary)
             }
@@ -686,35 +750,58 @@ public struct BrillyWelcomeGuideSheet: View {
     // MARK: - Helpers
 
     private func finishAndSyncIfEntered() {
+        let wasCompleted = store.hasCompletedOnboarding
         let cleanLichess = lichessInput.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanChessCom = chessComInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lichessChanged = cleanLichess != initialLichess
+        let chessComChanged = cleanChessCom != initialChessCom
+        let handlesChanged = lichessChanged || chessComChanged
         let hasAny = !cleanLichess.isEmpty || !cleanChessCom.isEmpty
 
-        if !cleanLichess.isEmpty {
+        if cleanLichess.isEmpty {
+            if !initialLichess.isEmpty {
+                store.clearHandle(for: .lichess)
+            }
+        } else if lichessChanged || !wasCompleted {
             store.lichessUsername = cleanLichess
             store.lockHandle(for: .lichess)
         }
-        if !cleanChessCom.isEmpty {
+
+        if cleanChessCom.isEmpty {
+            if !initialChessCom.isEmpty {
+                store.clearHandle(for: .chesscom)
+            }
+        } else if chessComChanged || !wasCompleted {
             store.chessComUsername = cleanChessCom
             store.lockHandle(for: .chesscom)
         }
-        if cleanLichess.isEmpty && !cleanChessCom.isEmpty {
-            store.syncPlatform = .chesscom
-        } else if !cleanLichess.isEmpty {
-            store.syncPlatform = .lichess
+
+        let shouldSync = hasAny && (!wasCompleted || handlesChanged)
+        if shouldSync {
+            if !cleanLichess.isEmpty && (cleanChessCom.isEmpty || lichessChanged) {
+                store.syncPlatform = .lichess
+            } else if !cleanChessCom.isEmpty {
+                store.syncPlatform = .chesscom
+            }
         }
 
-        store.completeOnboarding(applyDefaultTab: true)
+        store.completeOnboarding(applyDefaultTab: true, forceSwitchTab: true)
 
-        if hasAny {
+        if shouldSync {
             Task { @MainActor in
-                if !cleanLichess.isEmpty && !cleanChessCom.isEmpty {
+                let syncLichess = !cleanLichess.isEmpty && (!wasCompleted || lichessChanged)
+                let syncChessCom = !cleanChessCom.isEmpty && (!wasCompleted || chessComChanged)
+                if syncLichess && syncChessCom {
                     store.syncPlatform = .lichess
                     await store.syncRecentGames()
                     store.syncPlatform = .chesscom
                     await store.syncRecentGames()
                     store.syncPlatform = .lichess
-                } else {
+                } else if syncLichess {
+                    store.syncPlatform = .lichess
+                    await store.syncRecentGames()
+                } else if syncChessCom {
+                    store.syncPlatform = .chesscom
                     await store.syncRecentGames()
                 }
             }
@@ -852,8 +939,10 @@ public struct BrillyWelcomeGuideSheet: View {
         return Button {
             withAnimation(.snappy(duration: 0.22)) {
                 store.calloutStyle = style
-                if style == .cosmicAlien {
+                if style == .cosmicAlien && store.experienceMode == .full {
                     store.vibeMode = .cosmic
+                } else if store.experienceMode == .simple || !store.hasCompletedOnboarding {
+                    store.vibeMode = .classic
                 }
             }
             store.triggerHaptic(.move)

@@ -81,7 +81,7 @@ public enum CalloutStyle: String, Codable, CaseIterable, Sendable, Identifiable 
     }
 }
 
-/// Selectable emoji pairs for the default `Brilly/Der` toast & share card medallions.
+/// Selectable emoji pairs for the optional `Emoji` toast & share card medallions.
 public enum BrillyEmojiPack: String, Codable, CaseIterable, Sendable, Identifiable {
     case mindBlown = "mindBlown"
     case fireSkull = "fireSkull"
@@ -328,7 +328,7 @@ public enum BoardThemeID: String, Codable, CaseIterable, Sendable, Identifiable 
             case 3: return "Autumn"
             default: return "Winter"
             }
-        case .prismChaos:       return "Prism ✨"
+        case .prismChaos:       return "Prism"
         case .royalMarble:      return "Marble"
         }
     }

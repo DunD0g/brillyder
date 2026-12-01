@@ -901,7 +901,7 @@ public struct AnalyzeTabView: View {
                                 showingMoveListSheet = true
                                 store.triggerHaptic(.move)
                             } label: {
-                                Label("Move List (\(ag.plies.count) plies)", systemImage: "list.number")
+                                Label("Move List (\(ag.plies.count) \(store.experienceMode == .simple ? "moves" : "plies"))", systemImage: "list.number")
                             }
                             Divider()
                             Button {
@@ -1340,10 +1340,11 @@ public struct AnalyzeTabView: View {
                         }
 
                         if let lines = ap.topLines, !lines.isEmpty, !retryMode {
+                            let visibleLines = store.experienceMode == .simple ? Array(lines.prefix(1)) : Array(lines.prefix(2))
                             VStack(alignment: .leading, spacing: 4) {
-                                ForEach(Array(lines.prefix(2).enumerated()), id: \.offset) { idx, line in
+                                ForEach(Array(visibleLines.enumerated()), id: \.offset) { idx, line in
                                     HStack(spacing: 6) {
-                                        Text("#\(idx + 1)")
+                                        Text(store.experienceMode == .simple ? "Best line:" : "#\(idx + 1)")
                                             .font(.caption2.monospacedDigit().weight(.bold))
                                             .foregroundStyle(BrillyPalette.brillyTeal)
                                         Text(line.evalDisplay)
@@ -1413,25 +1414,27 @@ public struct AnalyzeTabView: View {
                         .accessibilityLabel(isSaved ? "Remove bookmark" : "Bookmark position")
                     }
 
-                    Button { copyText(displayFen, label: "FEN copied") } label: {
-                        Text("FEN")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(BrillyPalette.inkPrimary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Capsule().fill(Color.white.opacity(0.08)))
-                    }
-                    .buttonStyle(.plain)
+                    if store.experienceMode == .full {
+                        Button { copyText(displayFen, label: "FEN copied") } label: {
+                            Text("FEN")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(BrillyPalette.inkPrimary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(Capsule().fill(Color.white.opacity(0.08)))
+                        }
+                        .buttonStyle(.plain)
 
-                    Button { copyText(ag.game.pgn, label: "PGN copied") } label: {
-                        Text("PGN")
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(BrillyPalette.inkPrimary)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Capsule().fill(Color.white.opacity(0.08)))
+                        Button { copyText(ag.game.pgn, label: "PGN copied") } label: {
+                            Text("PGN")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(BrillyPalette.inkPrimary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(Capsule().fill(Color.white.opacity(0.08)))
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
 
                     Button {
                         activeShareCard = sharePayload()
@@ -1471,7 +1474,11 @@ public struct AnalyzeTabView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Label(
-                                dev.kind == .userDeviation ? "Opening Leak Detected" : (dev.kind == .opponentNovelty ? "Opponent Novelty" : "Repertoire Followed"),
+                                dev.kind == .userDeviation
+                                    ? "Opening Leak Detected"
+                                    : (dev.kind == .opponentNovelty
+                                        ? (store.experienceMode == .simple ? "Opponent Left Book" : "Opponent Novelty")
+                                        : "Repertoire Followed"),
                                 systemImage: dev.kind == .userDeviation ? "exclamationmark.triangle.fill" : "book.closed.fill"
                             )
                             .font(.caption.weight(.bold))
@@ -1494,7 +1501,9 @@ public struct AnalyzeTabView: View {
                                     store.boostCardDueNow(cardId: cardId)
                                     boostedDeviationCardId = cardId
                                 } label: {
-                                    Text(boostedDeviationCardId == cardId ? "Boosted to Today's FSRS Queue ✓" : "Boost \(dev.expectedSan) to Today's FSRS Queue")
+                                    Text(boostedDeviationCardId == cardId
+                                         ? (store.experienceMode == .simple ? "Added to Today's Practice ✓" : "Boosted to Today's FSRS Queue ✓")
+                                         : (store.experienceMode == .simple ? "Add \(dev.expectedSan) to Today's Practice" : "Boost \(dev.expectedSan) to Today's FSRS Queue"))
                                         .font(.caption.weight(.bold))
                                         .foregroundStyle(BrillyPalette.voidBg)
                                         .padding(.horizontal, 12)
@@ -1588,7 +1597,7 @@ public struct AnalyzeTabView: View {
         if let res = syzygyResult, syzygyFen == fen, SyzygyClient.isEligible(fen: fen) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Label("7-Piece Syzygy Tablebase", systemImage: "crown.fill")
+                    Label(store.experienceMode == .simple ? "Endgame Tablebase" : "7-Piece Syzygy Tablebase", systemImage: "crown.fill")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(BrillyPalette.goldAmber)
                     Spacer()

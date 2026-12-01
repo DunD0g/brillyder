@@ -166,7 +166,7 @@ public struct TrainTabView: View {
                                 Image(systemName: "slider.horizontal.3")
                                     .font(.caption.weight(.bold))
                                     .foregroundStyle(BrillyPalette.warpPurpleText)
-                                Text("Want Cycles, Endgames & Vision Labs? Switch to Full Cockpit")
+                                Text("Want Endgame Drills, Puzzle Rush & Pro Labs? Switch to Full Mode")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(BrillyPalette.inkSecondary)
                                     .multilineTextAlignment(.leading)
@@ -250,7 +250,10 @@ public struct TrainTabView: View {
                     let lockedPro = !store.isDurationUnlocked(dur)
                     Button {
                         if lockedPro {
-                            store.openProPaywall(feature: "\(dur.rawValue)-Minute Orbit Coach")
+                            store.openProPaywall(feature: store.copy(
+                                cosmic: "\(dur.rawValue)-Minute Orbit Coach",
+                                classic: "\(dur.rawValue)-Minute Daily Coach"
+                            ))
                             return
                         }
                         withAnimation(BrillyMotion.resolve(BrillyMotion.pillSlide, reduceMotion: reduceMotion)) {
@@ -284,12 +287,13 @@ public struct TrainTabView: View {
             }
 
             if store.experienceMode == .simple {
-                Text("Smart spaced-repetition flashcards (FSRS) quiz you right before you forget an opening move, mixed with puzzles from your own games.")
+                Text("Smart flashcards quiz you right before you forget an opening move, mixed with mistakes from your own games.")
                     .font(.caption)
                     .foregroundStyle(BrillyPalette.inkSecondary)
             }
 
             // 4-Stage Summary Grid (Tap 1. Openings to choose which openings are active in Daily FSRS!)
+            let isSimpleMode = store.experienceMode == .simple
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 Button {
                     showingDailyOpeningsPicker = true
@@ -298,7 +302,7 @@ public struct TrainTabView: View {
                         title: "1. Openings · Edit",
                         value: store.activeDailyOpeningCourseIds.isEmpty
                             ? "Pick Openings"
-                            : "\(plan.stage1OpeningCards.count) \(store.experienceMode == .simple ? "Cards" : "FSRS") (\(store.activeDailyOpeningCourseIds.count))",
+                            : "\(plan.stage1OpeningCards.count) \(isSimpleMode ? "Cards" : "FSRS") (\(store.activeDailyOpeningCourseIds.count))",
                         icon: "book.fill",
                         tint: BrillyPalette.brillyTeal
                     )
@@ -307,18 +311,18 @@ public struct TrainTabView: View {
 
                 stageChip(
                     title: "2. Blunders",
-                    value: "\(plan.stage2Blunders.count) Rewind",
+                    value: "\(plan.stage2Blunders.count) \(isSimpleMode ? "Fixes" : "Rewind")",
                     icon: "arrow.uturn.backward.circle.fill",
                     tint: BrillyPalette.blunderRose
                 )
                 stageChip(
                     title: "3. Speed",
-                    value: "\(plan.stage3SpeedDrills.count) Patterns",
+                    value: "\(plan.stage3SpeedDrills.count) \(isSimpleMode ? "Tactics" : "Patterns")",
                     icon: "bolt.fill",
                     tint: BrillyPalette.warpPurple
                 )
                 stageChip(
-                    title: "4. Target",
+                    title: isSimpleMode ? "4. Focus" : "4. Target",
                     value: plan.stage4Drills.isEmpty ? plan.stage4FocusLabel : "\(plan.stage4Drills.count) \(plan.stage4FocusLabel)",
                     icon: "scope",
                     tint: BrillyPalette.goldAmber
@@ -404,10 +408,14 @@ public struct TrainTabView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(store.copy(cosmic: "Bot Arena · 400 to 3500 Elo", classic: "Bot Arena · Play & Simulate"))
+                    Text(store.experienceMode == .simple
+                         ? "Play vs Bot"
+                         : store.copy(cosmic: "Bot Arena · 400 to 3500 Elo", classic: "Bot Arena · Play & Simulate"))
                         .font(.headline)
                         .foregroundStyle(BrillyPalette.inkPrimary)
-                    Text("Spar any bot (Cadet to Hybrid SF16) or pit two bots head-to-head with custom openings.")
+                    Text(store.experienceMode == .simple
+                         ? "Practice against bots from Beginner (400) to Grandmaster, or watch Bot vs Bot."
+                         : "Spar any bot (Cadet to Hybrid SF16) or pit two bots head-to-head with custom openings.")
                         .font(.caption)
                         .foregroundStyle(BrillyPalette.inkSecondary)
                 }
@@ -481,8 +489,9 @@ public struct TrainTabView: View {
                 } label: {
                     statCard(
                         label: "Daily Streak",
-                        value: store.dailyStreakDays > 0 ? "🔥 \(store.dailyStreakDays)d" : "🔥 Start",
-                        tint: BrillyPalette.goldAmber
+                        value: store.dailyStreakDays > 0 ? "\(store.dailyStreakDays)d" : "Start",
+                        tint: BrillyPalette.goldAmber,
+                        icon: "flame.fill"
                     )
                 }
                 .buttonStyle(BrillyPressScaleStyle())
@@ -530,13 +539,20 @@ public struct TrainTabView: View {
         )
     }
 
-    private func statCard(label: String, value: String, tint: Color) -> some View {
+    private func statCard(label: String, value: String, tint: Color, icon: String? = nil) -> some View {
         VStack(spacing: 4) {
-            Text(value)
-                .font(.title3.monospacedDigit().weight(.bold))
-                .foregroundStyle(tint)
-                .contentTransition(.numericText())
-                .animation(BrillyMotion.resolve(BrillyMotion.numeric, reduceMotion: reduceMotion), value: value)
+            HStack(spacing: 4) {
+                if let icon {
+                    Image(systemName: icon)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(tint)
+                }
+                Text(value)
+                    .font(.title3.monospacedDigit().weight(.bold))
+                    .foregroundStyle(tint)
+                    .contentTransition(.numericText())
+                    .animation(BrillyMotion.resolve(BrillyMotion.numeric, reduceMotion: reduceMotion), value: value)
+            }
             Text(label)
                 .font(.caption2)
                 .foregroundStyle(BrillyPalette.inkSecondary)
@@ -718,7 +734,20 @@ private struct DailySessionSheet: View {
 
                 if initialized && stepIndex >= frozenSteps.count {
                     VStack(spacing: 18) {
-                        BrillyAlienUFOView(mood: .brilliant, size: 84, showBeam: true)
+                        switch store.effectiveCalloutStyle {
+                        case .standard:
+                            ZStack {
+                                Circle()
+                                    .fill(BrillyPalette.brillyTeal.opacity(0.16))
+                                    .frame(width: 84, height: 84)
+                                    .overlay(Circle().strokeBorder(BrillyPalette.brillyTeal.opacity(0.4), lineWidth: 1.5))
+                                BrillyGemIcon(size: 42, color: BrillyPalette.brillyTeal)
+                            }
+                        case .brillyDer:
+                            BrillyGhibliBuddyView(mood: .brilliant, size: 84, emojiPack: store.effectiveEmojiPack)
+                        case .cosmicAlien:
+                            BrillyAlienUFOView(mood: .brilliant, size: 84, showBeam: true)
+                        }
                         Text(store.copy(cosmic: "Orbit Complete!", classic: "Daily Session Complete!"))
                             .font(.title2.weight(.bold))
                             .foregroundStyle(BrillyPalette.inkPrimary)
@@ -956,7 +985,9 @@ private struct DailySessionSheet: View {
                         cardId: cardId,
                         attempt: OpeningAttemptInput(correct: true, responseMs: elapsedMs, hintUsed: usedAnyHint)
                     )
-                    statusMessage = "Spot on (\(step.expectedSan)) · FSRS rated \(res?.rating.label ?? "Good")!"
+                    statusMessage = store.experienceMode == .simple
+                        ? "Spot on (\(step.expectedSan)) · Rated \(res?.rating.label ?? "Good")!"
+                        : "Spot on (\(step.expectedSan)) · FSRS rated \(res?.rating.label ?? "Good")!"
                 } else {
                     store.triggerHaptic(.success)
                     statusMessage = "Spot on! \(step.expectedSan) is the top move."
@@ -1264,7 +1295,10 @@ public struct DailyOpeningsPickerSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Choose which openings appear in your Daily Orbit Coach & 60s Gravity Check so you only drill lines you actually play.")
+                            Text(store.copy(
+                                cosmic: "Choose which openings appear in your Daily Orbit Coach & 60s Gravity Check so you only drill lines you actually play.",
+                                classic: "Choose which openings appear in your Daily Coach & 60s Warmup so you only drill lines you actually play."
+                            ))
                                 .font(.caption)
                                 .foregroundStyle(BrillyPalette.inkSecondary)
 
@@ -1292,7 +1326,7 @@ public struct DailyOpeningsPickerSheet: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
-            .navigationTitle("Daily FSRS Openings")
+            .navigationTitle(store.experienceMode == .simple ? "Daily Practice Openings" : "Daily FSRS Openings")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

@@ -291,8 +291,8 @@ func formatOpeningMoves(_ moves: [String], maxPlies: Int = 14) -> String {
 
 struct OpeningSparView: View {
     enum SparStartMode: String, CaseIterable, Identifiable {
-        case fromMoveOne = "Play Into Line"
-        case fromTabiya = "Start at Tabiya"
+        case fromMoveOne = "From Move 1"
+        case fromTabiya = "End of Line"
         var id: String { rawValue }
     }
 
@@ -433,7 +433,7 @@ struct OpeningSparView: View {
                     withAnimation(.snappy(duration: 0.2)) { showEvalBar.toggle() }
                     store.triggerHaptic(.move)
                 } label: {
-                    Text(showEvalBar ? liveScore.display : "Eval")
+                    Text(showEvalBar ? liveScore.display : (store.experienceMode == .simple ? "Score" : "Eval"))
                         .font(.caption2.monospacedDigit().weight(.bold))
                         .foregroundStyle(showEvalBar ? BrillyPalette.brillyTeal : BrillyPalette.inkSecondary)
                         .padding(.horizontal, 8)
@@ -565,6 +565,14 @@ struct OpeningSparView: View {
         .onChange(of: isActiveTab) { _, active in
             if !active {
                 stopTasks()
+            } else if !isGameOver && board.turn != userColor && !isThinking {
+                triggerBotSparReply()
+            }
+        }
+        .onChange(of: botProfile) { _, newBot in
+            if moveHistory.isEmpty && !isThinking {
+                let label = sparAnyLine ? course.name : (targetLine?.title ?? course.name)
+                bookStatusText = "Play into \(label) as \(userColor.displayName) vs \(newBot.shortName)."
             }
         }
         .onDisappear {
@@ -623,7 +631,7 @@ struct OpeningSparView: View {
             }
             inBook = false
             bookStatusTint = BrillyPalette.goldAmber
-            bookStatusText = "Tabiya reached (\(line.title)) — play on vs \(botProfile.shortName)!"
+            bookStatusText = "End of line reached (\(line.title)) — play on vs \(botProfile.shortName)!"
             if board.turn != userColor {
                 triggerBotSparReply()
             }
@@ -689,7 +697,7 @@ struct OpeningSparView: View {
                 bookStatusText = "Opening line complete! Now play out the middlegame vs \(botProfile.shortName)."
             } else {
                 bookStatusTint = BrillyPalette.brillyTeal
-                bookStatusText = "In Book ✓ · \(applied.san) (Ply \(moveHistory.count + 1))"
+                bookStatusText = "In Book ✓ · \(applied.san) (Move \(board.fullmoveNumber))"
             }
         }
 

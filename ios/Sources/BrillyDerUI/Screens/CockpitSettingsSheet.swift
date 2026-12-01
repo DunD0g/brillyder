@@ -46,8 +46,9 @@ public struct CockpitSettingsSheet: View {
     @State private var previewMoveTick: Int = 0
     @State private var editingLichessHandle = false
     @State private var editingChessComHandle = false
+    @State private var showEngineGuide = false
 
-    private static let previewBoard: ChessBoard = (try? ChessBoard(fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 5")) ?? ChessBoard()
+    private static let previewBoard: ChessBoard = (try? ChessBoard(fen: "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - 0 1")) ?? ChessBoard()
 
     public var body: some View {
         NavigationStack {
@@ -58,6 +59,9 @@ public struct CockpitSettingsSheet: View {
                     VStack(alignment: .leading, spacing: 14) {
                         // 1. Membership Status (always easy to find at top)
                         membershipCard
+
+                        // 1b. App Layout Mode (Simple vs Full Cockpit right at the top!)
+                        experienceModeCard
 
                         // 2. Accounts & Startup
                         settingsGroupHeader("Accounts & Sync", icon: "person.crop.circle.fill")
@@ -122,6 +126,26 @@ public struct CockpitSettingsSheet: View {
                     anonymizeByDefault: store.effectiveCreatorNameMask != .off
                 )
                 .environment(store)
+            }
+            .onChange(of: store.calloutStyle) { _, _ in
+                if let existing = previewCelebration {
+                    previewCelebration = CelebrationEvent(
+                        kind: existing.kind,
+                        vibe: store.vibeMode,
+                        calloutStyle: store.effectiveCalloutStyle,
+                        emojiPack: store.effectiveEmojiPack
+                    )
+                }
+            }
+            .onChange(of: store.vibeMode) { _, _ in
+                if let existing = previewCelebration {
+                    previewCelebration = CelebrationEvent(
+                        kind: existing.kind,
+                        vibe: store.vibeMode,
+                        calloutStyle: store.effectiveCalloutStyle,
+                        emojiPack: store.effectiveEmojiPack
+                    )
+                }
             }
             .onDisappear {
                 coachCopyResetTask?.cancel()
@@ -668,7 +692,7 @@ public struct CockpitSettingsSheet: View {
 
             Picker("Depth", selection: offlineSelectionBinding) {
                 ForEach(offlinePresets) { p in
-                    let label = (p == .ultra && !store.hasProAccess) ? "Ultra 🔒" : p.title
+                    let label = (p == .ultra && !store.hasProAccess) ? "Ultra (Pro)" : p.title
                     Text(label).tag(p)
                 }
             }
@@ -703,50 +727,54 @@ public struct CockpitSettingsSheet: View {
                 .buttonStyle(.plain)
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            DisclosureGroup(isExpanded: $showEngineGuide) {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(AnalysisDepthPreset.allCases) { preset in
+                        HStack(alignment: .top, spacing: 7) {
+                            Image(systemName: preset.sfSymbol)
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(
+                                    preset.usesCloudEval ? BrillyPalette.warpPurpleText :
+                                    (preset == .ultra ? BrillyPalette.goldAmber : BrillyPalette.brillyTeal)
+                                )
+                                .frame(width: 14)
+                            VStack(alignment: .leading, spacing: 1) {
+                                HStack(spacing: 5) {
+                                    Text(preset.title)
+                                        .font(.caption2.weight(.bold))
+                                        .foregroundStyle(BrillyPalette.inkPrimary)
+                                    Text("· \(preset.eloEstimate)")
+                                        .font(.caption2.monospacedDigit().weight(.semibold))
+                                        .foregroundStyle(BrillyPalette.brillyTeal)
+                                    if preset.isSingleGameOnly {
+                                        Text("PRO")
+                                            .font(.system(size: 8.5, weight: .black, design: .rounded))
+                                            .foregroundStyle(BrillyPalette.voidBg)
+                                            .padding(.horizontal, 5)
+                                            .padding(.vertical, 1)
+                                            .background(Capsule().fill(BrillyPalette.warpPurpleText))
+                                    }
+                                }
+                                Text(preset.detailSummary)
+                                    .font(.system(size: 10.5))
+                                    .foregroundStyle(BrillyPalette.inkSecondary)
+                            }
+                        }
+                    }
+
+                    Text("All 4 defaults above run 100% offline with zero mobile data (Ultra uses Deep for multi-game batches to stay fast). Optional Cloud SF queries Lichess's public Stockfish 16 cloud cache when online — switch anytime via the depth pill next to Analyze.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.85))
+                        .padding(.top, 2)
+                }
+                .padding(.top, 8)
+            } label: {
                 Text("ENGINE STRENGTH GUIDE")
                     .font(.system(size: 10, weight: .bold))
                     .tracking(0.8)
                     .foregroundStyle(BrillyPalette.brillyTeal)
-
-                ForEach(AnalysisDepthPreset.allCases) { preset in
-                    HStack(alignment: .top, spacing: 7) {
-                        Image(systemName: preset.sfSymbol)
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(
-                                preset.usesCloudEval ? BrillyPalette.warpPurpleText :
-                                (preset == .ultra ? BrillyPalette.goldAmber : BrillyPalette.brillyTeal)
-                            )
-                            .frame(width: 14)
-                        VStack(alignment: .leading, spacing: 1) {
-                            HStack(spacing: 5) {
-                                Text(preset.title)
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(BrillyPalette.inkPrimary)
-                                Text("· \(preset.eloEstimate)")
-                                    .font(.caption2.monospacedDigit().weight(.semibold))
-                                    .foregroundStyle(BrillyPalette.brillyTeal)
-                                if preset.isSingleGameOnly {
-                                    Text("PRO")
-                                        .font(.system(size: 8.5, weight: .black, design: .rounded))
-                                        .foregroundStyle(BrillyPalette.voidBg)
-                                        .padding(.horizontal, 5)
-                                        .padding(.vertical, 1)
-                                        .background(Capsule().fill(BrillyPalette.warpPurpleText))
-                                }
-                            }
-                            Text(preset.detailSummary)
-                                .font(.system(size: 10.5))
-                                .foregroundStyle(BrillyPalette.inkSecondary)
-                        }
-                    }
-                }
-
-                Text("All 4 defaults above run 100% offline with zero mobile data (Ultra uses Deep for multi-game batches to stay fast). Optional Cloud SF queries Lichess's public Stockfish 16 cloud cache when online — switch anytime via the depth pill next to Analyze.")
-                    .font(.system(size: 10))
-                    .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.85))
-                    .padding(.top, 2)
             }
+            .tint(BrillyPalette.brillyTeal)
             .padding(10)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.05)))
         }
@@ -1003,28 +1031,39 @@ public struct CockpitSettingsSheet: View {
         .brillySurface(store.surfaceStyle, cornerRadius: 20)
     }
 
+    // MARK: - 1b. App Layout Mode (Simple vs Full Cockpit)
+
+    private var experienceModeCard: some View {
+        @Bindable var bindableStore = store
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: store.experienceMode == .simple ? "leaf.fill" : "slider.horizontal.3")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(BrillyPalette.brillyTeal)
+                Text("APP LAYOUT MODE")
+                    .font(.caption.weight(.bold))
+                    .tracking(1.0)
+                    .foregroundStyle(BrillyPalette.brillyTeal)
+            }
+            Picker("Layout Mode", selection: $bindableStore.experienceMode) {
+                ForEach(AppExperienceMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            Text(store.experienceMode.subtitle)
+                .font(.caption2)
+                .foregroundStyle(BrillyPalette.inkSecondary)
+        }
+        .padding(16)
+        .brillySurface(store.surfaceStyle, cornerRadius: 20, tint: BrillyPalette.brillyTeal)
+    }
+
     // MARK: - 5. Coach, Audio & Feedback
 
     private var coachAndFeedbackCard: some View {
         @Bindable var bindableStore = store
         return VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("App Layout Mode")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(BrillyPalette.inkPrimary)
-                Picker("Layout Mode", selection: $bindableStore.experienceMode) {
-                    ForEach(AppExperienceMode.allCases) { mode in
-                        Text(mode.title).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-                Text(store.experienceMode.subtitle)
-                    .font(.caption2)
-                    .foregroundStyle(BrillyPalette.inkSecondary)
-            }
-
-            Divider().overlay(Color.white.opacity(0.08))
-
             VStack(alignment: .leading, spacing: 6) {
                 Text("Mascot & Move Callouts")
                     .font(.subheadline.weight(.semibold))
@@ -1175,6 +1214,7 @@ public struct CockpitSettingsSheet: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                     .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.brillyTeal)
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
 
@@ -1200,6 +1240,7 @@ public struct CockpitSettingsSheet: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                     .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.blunderRose)
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
@@ -1630,6 +1671,7 @@ public struct CockpitSettingsSheet: View {
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
                             .background(Capsule().fill(BrillyPalette.brillyTeal))
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 } else {
@@ -1641,7 +1683,9 @@ public struct CockpitSettingsSheet: View {
 
             HStack {
                 Spacer()
-                let previewFen = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R w KQkq - \(previewMoveTick % 12) \(5 + previewMoveTick)"
+                let turnStr = previewMoveTick.isMultiple(of: 2) ? "w" : "b"
+                let moveNum = 1 + previewMoveTick / 2
+                let previewFen = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQK2R \(turnStr) KQkq - 0 \(moveNum)"
                 let previewBoard = (try? ChessBoard(fen: previewFen)) ?? Self.previewBoard
                 InteractiveChessBoardView(
                     board: previewBoard,
@@ -1649,9 +1693,11 @@ public struct CockpitSettingsSheet: View {
                     theme: store.effectiveBoardTheme,
                     surfaceStyle: store.surfaceStyle,
                     interactive: false,
-                    lastMove: (Square(unchecked: 5), Square(unchecked: 26))
+                    lastMove: (Square(unchecked: 5), Square(unchecked: 26)),
+                    fixedSize: 210
                 )
-                .frame(width: 210, height: 210)
+                .environment(\.brillyPieceSet, store.effectivePieceSet)
+                .environment(\.brillyShowCoordinates, store.showBoardCoordinates)
                 Spacer()
             }
         }
@@ -1724,6 +1770,7 @@ public struct BrillyPrivacySheet: View {
                     }
                     .padding(16)
                 }
+                .scrollBounceBehavior(.basedOnSize)
             }
             .navigationTitle("Privacy Policy")
             #if os(iOS)
@@ -1836,6 +1883,7 @@ private struct BrillyLicensesSheet: View {
                     }
                     .padding(16)
                 }
+                .scrollBounceBehavior(.basedOnSize)
             }
             .navigationTitle("Licenses & Credits")
             #if os(iOS)

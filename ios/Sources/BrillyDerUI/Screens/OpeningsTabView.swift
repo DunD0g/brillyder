@@ -169,7 +169,7 @@ public struct OpeningsTabView: View {
         if !dailyItems.isEmpty {
             groups.append(CourseGroup(
                 id: "daily",
-                title: "Pinned in Daily FSRS",
+                title: store.experienceMode == .simple ? "Pinned in Daily Practice" : "Pinned in Daily FSRS",
                 icon: "bolt.circle.fill",
                 tint: BrillyPalette.brillyTeal,
                 items: dailyItems
@@ -351,7 +351,9 @@ public struct OpeningsTabView: View {
                         Image(systemName: "hand.tap.fill")
                             .font(.caption2)
                             .foregroundStyle(BrillyPalette.brillyTeal)
-                        Text("Tap any opening for lines, FSRS drill & how to counter it.")
+                        Text(store.experienceMode == .simple
+                             ? "Tap any opening for lines, practice drills & how to counter it."
+                             : "Tap any opening for lines, FSRS drill & how to counter it.")
                             .font(.caption2)
                             .foregroundStyle(BrillyPalette.inkSecondary)
                         Spacer(minLength: 0)
@@ -366,7 +368,9 @@ public struct OpeningsTabView: View {
                             Text(isSearching
                                  ? "No matching openings for \"\(searchQuery)\""
                                  : (categoryFilter == .daily
-                                    ? "No \(sideFilter == .white ? "White" : "Black") openings pinned in Daily FSRS yet."
+                                    ? (store.experienceMode == .simple
+                                       ? "No \(sideFilter == .white ? "White" : "Black") openings pinned in Daily Practice yet."
+                                       : "No \(sideFilter == .white ? "White" : "Black") openings pinned in Daily FSRS yet.")
                                     : "No openings in this category."))
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(BrillyPalette.inkPrimary)
@@ -542,7 +546,9 @@ public struct OpeningsTabView: View {
 
             if !unlocked {
                 HStack(spacing: 8) {
-                    Text("\(course.lines.count) FSRS lines · Upgrade to unlock")
+                    Text(store.experienceMode == .simple
+                         ? "\(course.lines.count) opening lines · Upgrade to unlock"
+                         : "\(course.lines.count) FSRS lines · Upgrade to unlock")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(BrillyPalette.inkSecondary)
                     Spacer()
@@ -613,7 +619,9 @@ public struct OpeningsTabView: View {
                     }
                 } label: {
                     Label(
-                        inDaily ? "Remove from Daily FSRS" : "Include in Daily FSRS",
+                        inDaily
+                            ? (store.experienceMode == .simple ? "Remove from Daily Practice" : "Remove from Daily FSRS")
+                            : (store.experienceMode == .simple ? "Include in Daily Practice" : "Include in Daily FSRS"),
                         systemImage: inDaily ? "minus.circle" : "checkmark.circle.fill"
                     )
                 }
@@ -689,7 +697,7 @@ private struct ImportCourseSheet: View {
                             errorText = error.localizedDescription
                         }
                     } label: {
-                        Text("Import & Unlock FSRS Cards")
+                        Text(store.experienceMode == .simple ? "Import & Add Practice Cards" : "Import & Unlock FSRS Cards")
                             .font(.headline)
                             .foregroundStyle(BrillyPalette.voidBg)
                             .frame(maxWidth: .infinity)
@@ -786,7 +794,7 @@ private struct CourseDetailSheet: View {
                     VStack(spacing: 12) {
                         Picker("Mode", selection: $activeTab) {
                             ForEach(CourseTab.allCases, id: \.self) { t in
-                                Text(t.rawValue).tag(t)
+                                Text((t == .walkthrough && store.experienceMode == .simple) ? "Learn" : t.rawValue).tag(t)
                             }
                         }
                         .pickerStyle(.segmented)
@@ -994,7 +1002,7 @@ private struct CourseDetailSheet: View {
                         Text("Play Into \(course.name) vs Bot")
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(BrillyPalette.inkPrimary)
-                        Text("Practice playing your lines from Move 1 or Tabiya against any bot (400–3500 Elo).")
+                        Text("Practice playing your lines from Move 1 or the end of the line against any bot (400–3500 Elo).")
                             .font(.caption2)
                             .foregroundStyle(BrillyPalette.inkSecondary)
                     }
@@ -1089,7 +1097,7 @@ private struct CourseDetailSheet: View {
                             activeTab = .walkthrough
                             store.triggerHaptic(.move)
                         } label: {
-                            Label("Walk", systemImage: "figure.walk")
+                            Label(store.experienceMode == .simple ? "Learn" : "Walk", systemImage: store.experienceMode == .simple ? "book.pages" : "figure.walk")
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(BrillyPalette.inkPrimary)
                                 .frame(maxWidth: .infinity)
@@ -1629,7 +1637,9 @@ private struct CourseDetailSheet: View {
                     cardId: card.cardId,
                     attempt: OpeningAttemptInput(correct: true, responseMs: elapsedMs, hintUsed: usedHint)
                 )
-                drillFeedback = "Locked in \(card.expectedSan)! FSRS graded \(result?.rating.label ?? "Good")."
+                drillFeedback = store.experienceMode == .simple
+                    ? "Locked in \(card.expectedSan)! Rated \(result?.rating.label ?? "Good")."
+                    : "Locked in \(card.expectedSan)! FSRS graded \(result?.rating.label ?? "Good")."
             } else {
                 store.triggerHaptic(.success)
                 drillFeedback = "Got it (\(card.expectedSan))! Scheduled soon after your earlier miss."

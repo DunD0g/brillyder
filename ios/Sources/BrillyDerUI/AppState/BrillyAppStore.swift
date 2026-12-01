@@ -166,7 +166,12 @@ public final class BrillyAppStore {
         didSet { UserDefaults.standard.set(vibeMode.rawValue, forKey: "brilly_vibe_mode") }
     }
     public var experienceMode: AppExperienceMode {
-        didSet { UserDefaults.standard.set(experienceMode.rawValue, forKey: "brilly_experience_mode") }
+        didSet {
+            UserDefaults.standard.set(experienceMode.rawValue, forKey: "brilly_experience_mode")
+            if experienceMode == .simple && selectedTrainMode != .daily && selectedTrainMode != .mistakes {
+                selectedTrainMode = .daily
+            }
+        }
     }
     public var calloutStyle: CalloutStyle {
         didSet { UserDefaults.standard.set(calloutStyle.rawValue, forKey: "brilly_callout_style") }
@@ -679,11 +684,11 @@ public final class BrillyAppStore {
         calloutStyle
     }
 
-    public func completeOnboarding(applyDefaultTab: Bool = true) {
+    public func completeOnboarding(applyDefaultTab: Bool = true, forceSwitchTab: Bool = false) {
         hasCompletedOnboarding = true
         showingWelcomeGuide = false
         isShowingLaunchOverlay = false
-        if applyDefaultTab && !hasAppliedInitialLaunchTab {
+        if applyDefaultTab && (forceSwitchTab || !hasAppliedInitialLaunchTab) {
             selectedTab = defaultLaunchTab
             hasAppliedInitialLaunchTab = true
         }
@@ -2650,8 +2655,19 @@ public final class BrillyAppStore {
     }
 
     public func openEndgameLab(category: EndgameCategory? = nil) {
+        if experienceMode == .simple {
+            experienceMode = .full
+        }
         preferredEndgameCategory = category
         selectedTrainMode = .labs
+        selectedTab = .train
+    }
+
+    public func openAdvantageConversion() {
+        if experienceMode == .simple {
+            experienceMode = .full
+        }
+        selectedTrainMode = .conversion
         selectedTab = .train
     }
 

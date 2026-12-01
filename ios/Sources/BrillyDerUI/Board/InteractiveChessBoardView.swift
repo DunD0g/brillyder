@@ -276,17 +276,19 @@ public struct InteractiveChessBoardView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(1, contentMode: .fit)
+        .frame(width: fixedSize, height: fixedSize)
         #if os(iOS)
-        .frame(
-            width: fixedSize,
-            height: fixedSize
-        )
         .frame(maxWidth: fixedSize == nil ? (horizontalSizeClass == .regular ? 520 : .infinity) : fixedSize)
         #endif
-        .onChange(of: board.fen) { _, _ in
+        .onChange(of: board.fen) { oldFen, newFen in
             selectedSquare = nil
             pendingPromotion = nil
-            triggerPieceGlideIfEligible()
+            // Only animate piece glide when piece placement actually changed (not theme/clock-counter ticks)
+            let oldPlacement = oldFen.split(separator: " ").first
+            let newPlacement = newFen.split(separator: " ").first
+            if oldPlacement != newPlacement {
+                triggerPieceGlideIfEligible()
+            }
         }
         .onChange(of: moveBadge) { _, newBadge in
             triggerBadgePop(for: newBadge)
