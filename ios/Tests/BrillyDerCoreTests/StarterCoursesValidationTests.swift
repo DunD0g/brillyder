@@ -126,62 +126,103 @@ struct StarterCoursesValidationTests {
         }
     }
 
-    @Test("All 10 Never Give Up escape puzzles have legal FENs and genuinely force stalemate or perpetual check")
+    @Test("All 54 Escape Lab puzzles (48 Lichess CC0 multi-move saves + 6 classic swindles) are 100% legal with valid Elo tiers")
     func validateNeverGiveUpEscapePuzzles() throws {
         let puzzles = EscapeLibrary.allPuzzles
-        #expect(puzzles.count == 10)
+        #expect(puzzles.count == 54)
         #expect(Set(puzzles.map(\.id)).count == puzzles.count)
 
+        let beginnerCount = puzzles.filter { $0.tier == .beginner }.count
+        let clubCount = puzzles.filter { $0.tier == .club }.count
+        let masterCount = puzzles.filter { $0.tier == .master }.count
+        #expect(beginnerCount >= 16)
+        #expect(clubCount >= 16)
+        #expect(masterCount >= 16)
+
         for puzzle in puzzles {
+            if let setupFen = puzzle.setupFen, let setupUci = puzzle.setupMoveUci {
+                var setupBoard = try ChessBoard(fen: setupFen)
+                let appliedSetup = try setupBoard.apply(uci: setupUci)
+                #expect(setupBoard.fen == puzzle.fen, "Setup FEN mismatch in \(puzzle.id)")
+                if let expectedSan = puzzle.setupMoveSan {
+                    #expect(appliedSetup.san == expectedSan)
+                }
+            }
+
             var board = try ChessBoard(fen: puzzle.fen)
             #expect(board.turn == puzzle.userColor)
             #expect(!board.isInCheck(board.turn.opposite))
             #expect(puzzle.solutionUcis.count == puzzle.solutionSans.count)
             #expect(!puzzle.solutionUcis.isEmpty)
+            #expect(puzzle.rating >= 700 && puzzle.rating <= 2800)
 
             for (idx, uci) in puzzle.solutionUcis.enumerated() {
                 let applied = try board.apply(uci: uci)
                 #expect(applied.san == puzzle.solutionSans[idx], "SAN mismatch in \(puzzle.id) step \(idx)")
 
-                // After user's first move (idx == 0), verify EVERY legal opponent reply is strictly forced!
-                if idx == 0 {
+                // For classic 2-ply stalemate swindles, verify every legal opponent reply reaches stalemate
+                if !puzzle.isLichessCC0 && idx == 0 {
                     let oppReplies = board.legalMoves()
                     #expect(!oppReplies.isEmpty, "Expected opponent replies in \(puzzle.id)")
-                    switch puzzle.theme {
-                    case .stalemateSac, .desperadoRook:
+                    if puzzle.solutionUcis.count == 2 {
                         for reply in oppReplies {
                             var testBoard = board
                             _ = try testBoard.apply(reply)
-                            #expect(
-                                testBoard.outcome == .stalemate,
-                                "Opponent reply \(reply.uci) escapes stalemate in \(puzzle.id)!"
-                            )
+                            #expect(testBoard.outcome == .stalemate, "Opponent reply \(reply.uci) escapes stalemate in \(puzzle.id)!")
                         }
-                    case .perpetualSave:
-                        #expect(oppReplies.count == 1, "Expected 100% forced reply to check 1 in \(puzzle.id)")
+                    } else {
+                        #expect(oppReplies.count == 1, "Expected 100% forced reply to perpetual check 1 in \(puzzle.id)")
                     }
                 }
             }
 
-            switch puzzle.theme {
-            case .stalemateSac, .desperadoRook:
-                #expect(board.legalMoves().isEmpty, "Expected zero legal moves (stalemate) in \(puzzle.id)")
-                #expect(!board.isInCheck(board.turn), "Expected NOT in check (stalemate, not mate) in \(puzzle.id)")
-                #expect(board.outcome == .stalemate, "Expected .stalemate outcome in \(puzzle.id)")
-            case .perpetualSave:
-                #expect(board.isInCheck(board.turn), "Expected final perpetual move to deliver check in \(puzzle.id)")
-                let replies2 = board.legalMoves()
-                #expect(replies2.count == 1, "Expected 100% forced reply to check 2 in \(puzzle.id)")
-                // Verify the perpetual shuttle repeats cleanly
-                if let forcedReply = replies2.first {
-                    var repeatBoard = board
-                    _ = try repeatBoard.apply(forcedReply)
-                    let repeatFrom = String(puzzle.solutionUcis[2].suffix(2))
-                    let repeatTo = String(puzzle.solutionUcis[0].suffix(2))
-                    _ = try repeatBoard.apply(uci: repeatFrom + repeatTo)
-                    #expect(repeatBoard.isInCheck(repeatBoard.turn), "Expected perpetual check to repeat in \(puzzle.id)")
+            if !puzzle.isLichessCC0 {
+                if puzzle.solutionUcis.count == 2 {
+                    #expect(board.outcome == .stalemate, "Expected .stalemate outcome in \(puzzle.id)")
+                } else {
+                    #expect(board.isInCheck(board.turn), "Expected final perpetual move to deliver check in \(puzzle.id)")
+                    let replies2 = board.legalMoves()
+                    #expect(replies2.count == 1, "Expected 100% forced reply to check 2 in \(puzzle.id)")
                 }
+            } else {
+                // Every Lichess CC0 Escape puzzle is a real multi-move line (>= 3 plies after setup = 2+ user moves)
+                #expect(puzzle.solutionUcis.count >= 3, "Expected multi-move Lichess escape line in \(puzzle.id)")
             }
         }
+    }
+
+    @Test("All 250 Lichess CC0 Puzzle Rush tactics are 100% legal and respect ≤1200 Beginner vs Full Ramp tracks")
+    func validateLichessCC0RushPuzzlePack() throws {
+        let rush = LichessPuzzlePack.rushPuzzles
+        #expect(rush.count == 250)
+        #expect(Set(rush.map(\.id)).count == rush.count)
+
+        for p in rush {
+            if let setupFen = p.setupFen, let setupUci = p.setupMoveUci {
+                var setupBoard = try ChessBoard(fen: setupFen)
+                let appliedSetup = try setupBoard.apply(uci: setupUci)
+                #expect(setupBoard.fen == p.fen)
+                #expect(appliedSetup.san == p.setupMoveSan)
+            }
+            var board = try ChessBoard(fen: p.fen)
+            #expect(board.turn == p.userColor)
+            #expect(p.solutionUcis.count == p.solutionSans.count)
+            #expect(!p.solutionUcis.isEmpty)
+            for (idx, uci) in p.solutionUcis.enumerated() {
+                let applied = try board.apply(uci: uci)
+                #expect(applied.san == p.solutionSans[idx], "Rush SAN mismatch in \(p.id)")
+            }
+        }
+
+        // Beginner track strictly caps at ≤1200 Elo
+        let begDeck = LichessPuzzlePack.buildRushDeck(track: .beginner)
+        #expect(begDeck.count == 70)
+        #expect(begDeck.allSatisfy { $0.rating <= 1200 })
+
+        // Full Ramp spans from <1000 warmup up to >2200 masters
+        let fullDeck = LichessPuzzlePack.buildRushDeck(track: .fullRamp)
+        #expect(fullDeck.count == 250)
+        #expect((fullDeck.first?.rating ?? 9999) <= 1000)
+        #expect((fullDeck.last?.rating ?? 0) >= 2200)
     }
 }

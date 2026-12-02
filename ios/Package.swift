@@ -46,6 +46,7 @@ let package = Package(
             resources: [
                 .copy("Resources/starterCourses.json"),
                 .copy("Resources/renegade-net-36.bin"),
+                .copy("Resources/lichessPuzzles.json"),
             ]
         ),
         .target(

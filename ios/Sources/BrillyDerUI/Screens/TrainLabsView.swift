@@ -18,6 +18,8 @@ public struct TrainLabsView: View {
     @State private var selectedCategory: EndgameCategory? = nil
     @State private var activeDrill: EndgameDrill? = nil
     @State private var selectedEscapeTheme: EscapeTheme? = nil
+    @State private var selectedEscapeTier: PuzzleDifficultyTier? = nil
+    @State private var initializedEscapeTier: Bool = false
     @State private var activeEscape: EscapePuzzle? = nil
 
     public var body: some View {
@@ -40,7 +42,16 @@ public struct TrainLabsView: View {
                 PuzzleRushPanel()
             }
         }
-        .onAppear { applyPreferredEndgame() }
+        .onAppear {
+            applyPreferredEndgame()
+            if !initializedEscapeTier {
+                initializedEscapeTier = true
+                selectedEscapeTier = store.experienceMode == .simple ? .beginner : nil
+            }
+        }
+        .onChange(of: store.experienceMode) { _, newMode in
+            selectedEscapeTier = newMode == .simple ? .beginner : nil
+        }
         .onChange(of: store.preferredEndgameCategory) { _, _ in
             applyPreferredEndgame()
         }
@@ -157,12 +168,13 @@ public struct TrainLabsView: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: - Never Give Up Stalemate & Escape Lab
+    // MARK: - Never Give Up Defensive & Escape Lab (Lichess CC0 + Classic Swindles)
 
     private var neverGiveUpLabBody: some View {
         let all = EscapeLibrary.allPuzzles
-        let filtered = all.filter { selectedEscapeTheme == nil || $0.theme == selectedEscapeTheme }
-        let solvedCount = all.filter { store.solvedEscapeIds.contains($0.id) }.count
+        let tierFiltered = all.filter { selectedEscapeTier == nil || $0.tier == selectedEscapeTier }
+        let filtered = tierFiltered.filter { selectedEscapeTheme == nil || $0.theme == selectedEscapeTheme }
+        let solvedCount = tierFiltered.filter { store.solvedEscapeIds.contains($0.id) }.count
 
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 10) {
@@ -170,7 +182,7 @@ public struct TrainLabsView: View {
                     Text("Never Give Up · Escape Lab")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(BrillyPalette.inkPrimary)
-                    Text("Find desperado stalemate sacs & clutch perpetual checks from dead-lost positions.")
+                    Text("Real-game multi-move defensive saves, counter-strikes & stalemate swindles (800–2400 Elo).")
                         .font(.caption2)
                         .foregroundStyle(BrillyPalette.inkSecondary)
                 }
@@ -179,7 +191,7 @@ public struct TrainLabsView: View {
                     Image(systemName: "star.fill")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(BrillyPalette.goldAmber)
-                    Text("\(solvedCount)/\(all.count)")
+                    Text("\(solvedCount)/\(tierFiltered.count)")
                         .font(.caption.monospacedDigit().weight(.black))
                         .foregroundStyle(BrillyPalette.inkPrimary)
                 }
@@ -189,6 +201,14 @@ public struct TrainLabsView: View {
             }
             .padding(14)
             .brillySurface(store.surfaceStyle, cornerRadius: 16, tint: BrillyPalette.goldAmber)
+
+            // Difficulty Tier Filter (auto-defaults to ≤1200 in Simple mode, All 800–2400 in Full Cockpit)
+            HStack(spacing: 6) {
+                escapeTierPill("All", tier: nil)
+                ForEach(PuzzleDifficultyTier.allCases) { tier in
+                    escapeTierPill(tier.rawValue, tier: tier)
+                }
+            }
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -204,6 +224,7 @@ public struct TrainLabsView: View {
             LazyVStack(spacing: 10) {
                 ForEach(filtered) { puzzle in
                     let solved = store.solvedEscapeIds.contains(puzzle.id)
+                    let tierTint = difficultyTint(puzzle.tier)
                     Button {
                         activeEscape = puzzle
                     } label: {
@@ -219,17 +240,25 @@ public struct TrainLabsView: View {
 
                             VStack(alignment: .leading, spacing: 4) {
                                 HStack(spacing: 6) {
+                                    Text("\(puzzle.rating)")
+                                        .font(.system(size: 10, weight: .black, design: .rounded).monospacedDigit())
+                                        .foregroundStyle(BrillyPalette.voidBg)
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(Capsule().fill(tierTint))
                                     Label(puzzle.theme.rawValue, systemImage: puzzle.theme.badgeSymbol)
                                         .font(.caption2.weight(.bold))
                                         .foregroundStyle(escapeThemeTint(puzzle.theme))
-                                    Text("· \(puzzle.userColor == .white ? "White" : "Black") to save")
-                                        .font(.caption2.weight(.semibold))
-                                        .foregroundStyle(BrillyPalette.inkSecondary)
-                                    Spacer()
+                                        .lineLimit(1)
+                                    Spacer(minLength: 2)
                                     if solved {
                                         Image(systemName: "star.fill")
                                             .font(.caption.weight(.bold))
                                             .foregroundStyle(BrillyPalette.goldAmber)
+                                    } else {
+                                        Text("\(puzzle.userMoveCount)m")
+                                            .font(.caption2.monospacedDigit().weight(.bold))
+                                            .foregroundStyle(BrillyPalette.inkSecondary)
                                     }
                                 }
                                 Text(puzzle.title)
@@ -248,6 +277,38 @@ public struct TrainLabsView: View {
                     .buttonStyle(.plain)
                 }
             }
+        }
+    }
+
+    private func escapeTierPill(_ label: String, tier: PuzzleDifficultyTier?) -> some View {
+        let sel = selectedEscapeTier == tier
+        let tint: Color = tier.map { difficultyTint($0) } ?? BrillyPalette.brillyTeal
+        return Button {
+            withAnimation(BrillyMotion.resolve(BrillyMotion.pillSlide, reduceMotion: reduceMotion)) {
+                selectedEscapeTier = tier
+            }
+            store.triggerHaptic(.move)
+        } label: {
+            Text(label)
+                .font(.caption2.weight(.bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .foregroundStyle(sel ? BrillyPalette.voidBg : BrillyPalette.inkPrimary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 7)
+                .background(
+                    Capsule().fill(sel ? tint : Color.white.opacity(0.08))
+                )
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func difficultyTint(_ tier: PuzzleDifficultyTier) -> Color {
+        switch tier {
+        case .beginner: return BrillyPalette.brillyTeal
+        case .club:     return BrillyPalette.goldAmber
+        case .master:   return BrillyPalette.warpPurpleText
         }
     }
 
@@ -280,9 +341,10 @@ public struct TrainLabsView: View {
 
     private func escapeThemeTint(_ theme: EscapeTheme) -> Color {
         switch theme {
-        case .stalemateSac: return BrillyPalette.brillyTeal
-        case .desperadoRook: return BrillyPalette.warpPurpleText
-        case .perpetualSave: return BrillyPalette.goldAmber
+        case .defensiveSave:    return BrillyPalette.brillyTeal
+        case .counterStrike:    return BrillyPalette.blunderRose
+        case .endgameRescue:    return BrillyPalette.warpPurpleText
+        case .stalemateSwindle: return BrillyPalette.goldAmber
         }
     }
 
@@ -774,27 +836,29 @@ private struct PuzzleRushPanel: View {
         case survival = "Survival"
     }
 
-    private struct RushItem: Identifiable {
-        let id: String
-        let fen: String
-        let orientation: PieceColor
-        let expectedUci: String
-        let expectedSan: String
-        let subtitle: String
-    }
-
     @State private var mode: RushMode = .blitz
+    @State private var track: RushDifficultyTrack = .fullRamp
+    @State private var initializedTrack: Bool = false
     @State private var running = false
     @State private var timeLeft = 180
     @State private var strikes = 0
     @State private var score = 0
-    @State private var deck: [RushItem] = []
+    @State private var deck: [LichessTacticPuzzle] = []
     @State private var idx = 0
+    @State private var stepIndex = 0
+    @State private var isOpponentAnimating = false
     @State private var board = ChessBoard()
-    @State private var feedback = "Solve as many tactics as you can before 3 strikes!"
+    @State private var lastMove: (from: Square, to: Square)? = nil
+    @State private var feedback = "Solve real multi-move tactics as difficulty ramps up before 3 strikes!"
+    @State private var replyTask: Task<Void, Never>? = nil
+
+    private var currentPuzzle: LichessTacticPuzzle? {
+        guard running, idx < deck.count else { return nil }
+        return deck[idx]
+    }
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 12) {
             Picker("Mode", selection: $mode) {
                 ForEach(RushMode.allCases, id: \.self) { m in
                     Text(m.rawValue).tag(m)
@@ -809,9 +873,18 @@ private struct PuzzleRushPanel: View {
                     timeLeft = 180
                     feedback = mode == .blitz
                         ? "3 minutes on the clock — 3 strikes and you're out!"
-                        : "No clock — survive as long as you can with 3 strikes!"
+                        : "No clock — survive as far up the Elo ladder as you can!"
                 }
             }
+
+            // Difficulty Track Selector (auto-defaults to ≤1200 for Simple/Beginner, 1000–2500+ for Full Cockpit)
+            Picker("Difficulty", selection: $track) {
+                ForEach(RushDifficultyTrack.allCases) { t in
+                    Text(t.rawValue).tag(t)
+                }
+            }
+            .pickerStyle(.segmented)
+            .disabled(running)
 
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -829,6 +902,14 @@ private struct PuzzleRushPanel: View {
                     .accessibilityLabel("\(max(0, 3 - strikes)) of 3 lives remaining")
                 }
                 Spacer()
+                if let p = currentPuzzle {
+                    Text("\(p.rating) Elo")
+                        .font(.caption.monospacedDigit().weight(.black))
+                        .foregroundStyle(p.rating <= 1200 ? BrillyPalette.brillyTeal : (p.rating <= 1700 ? BrillyPalette.goldAmber : BrillyPalette.warpPurpleText))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.white.opacity(0.08)))
+                }
                 Text("Score \(score)")
                     .font(.headline.monospacedDigit().weight(.black))
                     .contentTransition(.numericText())
@@ -840,35 +921,40 @@ private struct PuzzleRushPanel: View {
                         .contentTransition(.numericText(countsDown: true))
                         .animation(.snappy(duration: 0.2), value: timeLeft)
                         .foregroundStyle(timeLeft <= 20 ? BrillyPalette.blunderRose : BrillyPalette.brillyTeal)
-                        .padding(.leading, 8)
+                        .padding(.leading, 4)
                 }
             }
             .padding(14)
             .brillySurface(store.surfaceStyle, cornerRadius: 18)
 
-            if running && idx < deck.count {
-                let item = deck[idx]
+            if let item = currentPuzzle {
+                HStack {
+                    Text("\(item.userColor == .white ? "White" : "Black") to move")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(BrillyPalette.inkPrimary)
+                    if let oppSan = item.setupMoveSan, stepIndex == 0 {
+                        Text("· After \(oppSan)")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(BrillyPalette.inkSecondary)
+                    }
+                    Spacer()
+                    if item.userMoveCount > 1 {
+                        Text("Move \((stepIndex / 2) + 1) of \(item.userMoveCount)")
+                            .font(.caption2.monospacedDigit().weight(.bold))
+                            .foregroundStyle(BrillyPalette.brillyTeal)
+                    }
+                }
+                .padding(.horizontal, 4)
+
                 InteractiveChessBoardView(
                     board: board,
-                    orientation: item.orientation,
+                    orientation: item.userColor,
                     theme: store.effectiveBoardTheme,
-                    surfaceStyle: store.surfaceStyle
+                    surfaceStyle: store.surfaceStyle,
+                    interactive: !isOpponentAnimating && board.turn == item.userColor,
+                    lastMove: lastMove
                 ) { move in
-                    if move.uci == item.expectedUci {
-                        score += 1
-                        feedback = "Hit! \(item.expectedSan)"
-                        store.triggerHaptic(.success)
-                    } else {
-                        strikes += 1
-                        feedback = "Strike \(strikes)/3 — best was \(item.expectedSan)"
-                        store.triggerHaptic(.error)
-                        if strikes >= 3 {
-                            finishRun()
-                            return
-                        }
-                    }
-                    idx = (idx + 1) % max(1, deck.count)
-                    board = (try? ChessBoard(fen: deck[idx].fen)) ?? ChessBoard()
+                    handleRushMove(move, item: item)
                 }
             }
 
@@ -894,6 +980,17 @@ private struct PuzzleRushPanel: View {
             }
             .buttonStyle(BrillyPressScaleStyle())
         }
+        .onAppear {
+            if !initializedTrack {
+                initializedTrack = true
+                track = store.experienceMode == .simple ? .beginner : .fullRamp
+            }
+        }
+        .onChange(of: store.experienceMode) { _, newMode in
+            if !running {
+                track = newMode == .simple ? .beginner : .fullRamp
+            }
+        }
         .task(id: running) {
             guard running && mode == .blitz else { return }
             while running && timeLeft > 0 && !Task.isCancelled {
@@ -910,6 +1007,7 @@ private struct PuzzleRushPanel: View {
             }
         }
         .onDisappear {
+            replyTask?.cancel()
             if running && mode == .blitz {
                 running = false
             }
@@ -917,29 +1015,112 @@ private struct PuzzleRushPanel: View {
     }
 
     private func startRun() {
-        var items: [RushItem] = store.mistakeDeck.shuffled().map {
-            let orient = (try? ChessBoard(fen: $0.fen))?.turn ?? $0.playerColor
-            return RushItem(id: $0.id, fen: $0.fen, orientation: orient, expectedUci: $0.bestMoveUci, expectedSan: $0.bestMoveSan, subtitle: $0.openingName)
-        }
-        for fb in DailyCoachPlanner.fallbackGravityFlashes {
-            items.append(RushItem(id: fb.id, fen: fb.fen, orientation: fb.orientation, expectedUci: fb.expectedUci, expectedSan: fb.expectedSan, subtitle: fb.subtitle))
-        }
-        deck = items
+        replyTask?.cancel()
+        deck = LichessPuzzlePack.buildRushDeck(track: track, mistakeDeck: store.mistakeDeck)
         idx = 0
         score = 0
         strikes = 0
         timeLeft = 180
         running = true
-        feedback = "Find the winning move fast!"
-        if let first = deck.first {
-            board = (try? ChessBoard(fen: first.fen)) ?? ChessBoard()
+        feedback = track == .beginner
+            ? "Beginner Rush (≤1200 Elo) — find the sharpest move!"
+            : "Rating-ramped tactics — difficulty rises with every solve!"
+        loadCurrentRushPuzzle()
+    }
+
+    private func loadCurrentRushPuzzle() {
+        replyTask?.cancel()
+        isOpponentAnimating = false
+        stepIndex = 0
+        guard idx < deck.count else {
+            finishRun()
+            return
+        }
+        let item = deck[idx]
+        board = (try? ChessBoard(fen: item.fen)) ?? ChessBoard()
+        if let setupUci = item.setupMoveUci, let m = ChessMove(uci: setupUci) {
+            lastMove = (m.from, m.to)
+        } else {
+            lastMove = nil
         }
     }
 
+    private func handleRushMove(_ move: ChessMove, item: LichessTacticPuzzle) {
+        guard stepIndex < item.solutionUcis.count else { return }
+        let expectedUci = item.solutionUcis[stepIndex]
+        let expectedSan = stepIndex < item.solutionSans.count ? item.solutionSans[stepIndex] : expectedUci
+
+        if move.uci == expectedUci {
+            var nextBoard = board
+            guard (try? nextBoard.apply(move)) != nil else { return }
+            board = nextBoard
+            lastMove = (move.from, move.to)
+            stepIndex += 1
+
+            if stepIndex >= item.solutionUcis.count {
+                // Full tactical line solved!
+                score += 1
+                if track == .myMistakes {
+                    store.markMistakeSolved(id: item.id)
+                }
+                feedback = "Solved! \(expectedSan) · \(item.primaryThemeLabel) (\(item.rating) Elo)"
+                store.triggerHaptic(.success)
+                advanceRushPuzzle()
+                return
+            }
+
+            // Multi-move tactic: play opponent's forced reply and let user finish!
+            let oppUci = item.solutionUcis[stepIndex]
+            let oppSan = stepIndex < item.solutionSans.count ? item.solutionSans[stepIndex] : oppUci
+            feedback = "Good! \(expectedSan) — opponent replies \(oppSan)…"
+            store.triggerHaptic(.move)
+            isOpponentAnimating = true
+            replyTask?.cancel()
+            replyTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(300))
+                guard !Task.isCancelled && running else { return }
+                var replyBoard = board
+                if let applied = try? replyBoard.apply(uci: oppUci) {
+                    board = replyBoard
+                    lastMove = (applied.move.from, applied.move.to)
+                    stepIndex += 1
+                    isOpponentAnimating = false
+                    if stepIndex >= item.solutionUcis.count {
+                        score += 1
+                        feedback = "Solved! (\(item.rating) Elo)"
+                        store.triggerHaptic(.success)
+                        advanceRushPuzzle()
+                    } else {
+                        feedback = "Keep going — finish the combination!"
+                    }
+                } else {
+                    isOpponentAnimating = false
+                    advanceRushPuzzle()
+                }
+            }
+        } else {
+            strikes += 1
+            feedback = "Strike \(strikes)/3 — best was \(expectedSan) (\(item.primaryThemeLabel), \(item.rating) Elo)"
+            store.triggerHaptic(.error)
+            if strikes >= 3 {
+                finishRun()
+                return
+            }
+            advanceRushPuzzle()
+        }
+    }
+
+    private func advanceRushPuzzle() {
+        idx = (idx + 1) % max(1, deck.count)
+        loadCurrentRushPuzzle()
+    }
+
     private func finishRun() {
+        replyTask?.cancel()
+        isOpponentAnimating = false
         running = false
         store.recordPuzzleRushScore(score, survival: mode == .survival)
-        feedback = "Run finished! Final score: \(score)."
+        feedback = "Run finished! Final score: \(score) (\(track.rawValue))."
     }
 }
 
@@ -976,18 +1157,24 @@ private struct EscapePuzzlePlaySheet: View {
 
                 ScrollView {
                     VStack(spacing: 14) {
-                        HStack {
+                        HStack(spacing: 8) {
                             Label(puzzle.theme.rawValue, systemImage: puzzle.theme.badgeSymbol)
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(BrillyPalette.goldAmber)
+                            Text("\(puzzle.rating) Elo")
+                                .font(.caption2.monospacedDigit().weight(.black))
+                                .foregroundStyle(BrillyPalette.voidBg)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 2.5)
+                                .background(Capsule().fill(puzzle.rating <= 1200 ? BrillyPalette.brillyTeal : (puzzle.rating <= 1700 ? BrillyPalette.goldAmber : BrillyPalette.warpPurpleText)))
                             Spacer()
                             if store.solvedEscapeIds.contains(puzzle.id) || isSolved {
                                 Label("Saved ★", systemImage: "star.fill")
                                     .font(.caption.weight(.bold))
                                     .foregroundStyle(BrillyPalette.brillyTeal)
                             } else {
-                                Text("\(puzzle.userColor == .white ? "White" : "Black") to save the draw")
-                                    .font(.caption.weight(.semibold))
+                                Text("Move \((stepIndex / 2) + 1)/\(puzzle.userMoveCount)")
+                                    .font(.caption.monospacedDigit().weight(.semibold))
                                     .foregroundStyle(BrillyPalette.inkSecondary)
                             }
                         }
@@ -1012,7 +1199,7 @@ private struct EscapePuzzlePlaySheet: View {
 
                         VStack(alignment: .leading, spacing: 6) {
                             if isSolved {
-                                Text(puzzle.theme == .perpetualSave ? "Perpetual Saved!! Never Give Up!" : "Stalemate Saved!! Never Give Up!")
+                                Text(puzzle.theme == .stalemateSwindle ? "Swindle Saved!! Never Give Up!" : "Escape Complete!! Clutch Defense!")
                                     .font(.headline.weight(.black))
                                     .foregroundStyle(BrillyPalette.brillyTeal)
                                 Text(puzzle.coachingTip)
@@ -1023,7 +1210,9 @@ private struct EscapePuzzlePlaySheet: View {
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(feedbackIsError ? BrillyPalette.blunderRose : BrillyPalette.brillyTeal)
                             } else {
-                                Text("You're down heavy material — don't resign! Find the forcing escape.")
+                                Text(puzzle.setupMoveSan.map {
+                                    "Opponent just played \($0). Find \(puzzle.userColor == .white ? "White" : "Black")'s \(puzzle.userMoveCount)-move defensive resource!"
+                                } ?? "You're under heavy pressure — don't resign! Find the exact escape.")
                                     .font(.subheadline)
                                     .foregroundStyle(BrillyPalette.inkPrimary)
                             }
@@ -1109,7 +1298,11 @@ private struct EscapePuzzlePlaySheet: View {
     private func resetPuzzle() {
         replyTask?.cancel()
         board = (try? ChessBoard(fen: puzzle.fen)) ?? ChessBoard()
-        lastMove = nil
+        if let setupUci = puzzle.setupMoveUci, let m = ChessMove(uci: setupUci) {
+            lastMove = (m.from, m.to)
+        } else {
+            lastMove = nil
+        }
         stepIndex = 0
         isOpponentAnimating = false
         isSolved = false
@@ -1139,11 +1332,11 @@ private struct EscapePuzzlePlaySheet: View {
             // Auto-play the opponent's forced capture/reply
             let oppUci = puzzle.solutionUcis[stepIndex]
             let oppSan = stepIndex < puzzle.solutionSans.count ? puzzle.solutionSans[stepIndex] : oppUci
-            feedback = "Opponent is forced to play \(oppSan)…"
+            feedback = "Opponent replies \(oppSan)…"
             isOpponentAnimating = true
             replyTask?.cancel()
             replyTask = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(420))
+                try? await Task.sleep(for: .milliseconds(380))
                 guard !Task.isCancelled else { return }
                 var replyBoard = board
                 if let applied = try? replyBoard.apply(uci: oppUci) {
@@ -1154,7 +1347,7 @@ private struct EscapePuzzlePlaySheet: View {
                     if stepIndex >= puzzle.solutionUcis.count {
                         completeEscape()
                     } else {
-                        feedback = "Nice! Now deliver the follow-up check to seal the perpetual."
+                        feedback = "Great find! Now play move \((stepIndex / 2) + 1) of \(puzzle.userMoveCount)."
                     }
                 } else {
                     isOpponentAnimating = false
@@ -1162,7 +1355,9 @@ private struct EscapePuzzlePlaySheet: View {
             }
         } else {
             feedbackIsError = true
-            feedback = "Not quite — look for a forcing check or sacrifice that traps your own king in stalemate!"
+            feedback = puzzle.theme == .stalemateSwindle
+                ? "Not quite — look for a forcing check or sacrifice that traps your king in stalemate!"
+                : "Not quite — look closely at the opponent's threat and find the sharpest defensive move!"
             store.triggerHaptic(.error)
         }
     }

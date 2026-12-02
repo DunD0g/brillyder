@@ -1848,6 +1848,12 @@ private struct BrillyLicensesSheet: View {
                             notice: "On-device game analysis uses Renegade (C++20 ARM64 NEON with pure self-play NNUE weights, MIT License). Permission is hereby granted, free of charge, to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, subject to the MIT copyright and permission notice. Provided \"AS IS\" without warranty."
                         )
                         licenseCard(
+                            name: "Lichess Open Puzzle Database",
+                            license: "CC0 1.0 Public Domain",
+                            author: "Lichess.org Community (database.lichess.org)",
+                            notice: "Curated multi-move Escape Lab defensive saves and rating-ramped Puzzle Rush tactics are derived from Lichess's open CC0 1.0 Public Domain puzzle dataset and bundled 100% offline."
+                        )
+                        licenseCard(
                             name: "Fallback Engine, Spaced Repetition & Public Chess APIs",
                             license: "Permissive / Public API",
                             author: "BrillyChess Swift Fallback · FSRS · PeSTO · Lichess Public APIs",

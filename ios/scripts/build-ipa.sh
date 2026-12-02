@@ -75,6 +75,7 @@ verify_app_bundle() {
   [[ -f "$app_path/PrivacyInfo.xcprivacy" ]] || { echo "Error: PrivacyInfo.xcprivacy missing in bundle"; exit 1; }
   plutil -lint "$app_path/PrivacyInfo.xcprivacy" >/dev/null
   find "$app_path" -name "starterCourses.json" | grep -q "starterCourses.json"
+  find "$app_path" -name "lichessPuzzles.json" | grep -q "lichessPuzzles.json"
   find "$app_path" -name "cburnett_wK.png" | grep -q "cburnett_wK.png"
   if [[ -f "$IOS_DIR/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" ]]; then
     sips -g hasAlpha "$IOS_DIR/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" | grep -q "hasAlpha: no"
