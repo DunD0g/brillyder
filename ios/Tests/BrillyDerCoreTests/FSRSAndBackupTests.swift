@@ -190,4 +190,63 @@ struct FSRSAndBackupTests {
         #expect(merged.dailyStreakDays <= 36_500)
         #expect(merged.lastDailyCompletedDate == nil)
     }
+
+    @Test("Snapshot merge & JSON backup preserve solvedMistakeIds, escapes, handles, and streaks non-destructively")
+    func snapshotMergeAndSolvedMistakesRoundTrip() throws {
+        let local = VaultSnapshot(
+            dailyStreakDays: 4,
+            lastDailyCompletedDate: "2026-12-01",
+            lichessUsername: "local_lichess",
+            chessComUsername: "",
+            masteredEndgameIds: ["end-1"],
+            convertedAdvantageIds: ["conv-1"],
+            solvedEscapeIds: ["esc-1"],
+            solvedMistakeIds: ["g1::ply::12"],
+            boardVisionBestScore: 22,
+            puzzleRushBlitzBest: 15,
+            puzzleRushSurvivalBest: 28
+        )
+        let remote = VaultSnapshot(
+            dailyStreakDays: 7,
+            lastDailyCompletedDate: "2026-12-02",
+            lichessUsername: "remote_lichess",
+            chessComUsername: "remote_chesscom",
+            masteredEndgameIds: ["end-2"],
+            convertedAdvantageIds: ["conv-2"],
+            solvedEscapeIds: ["esc-2"],
+            solvedMistakeIds: ["g1::ply::12", "g2::ply::34"],
+            boardVisionBestScore: 30,
+            puzzleRushBlitzBest: 12,
+            puzzleRushSurvivalBest: 35
+        )
+
+        let merged = LocalVaultStore.mergeSnapshots(local: local, remote: remote)
+        #expect(merged.lichessUsername == "local_lichess")
+        #expect(merged.chessComUsername == "remote_chesscom")
+        #expect(merged.dailyStreakDays == 7)
+        #expect(merged.lastDailyCompletedDate == "2026-12-02")
+        #expect(Set(merged.solvedMistakeIds) == Set(["g1::ply::12", "g2::ply::34"]))
+        #expect(Set(merged.solvedEscapeIds) == Set(["esc-1", "esc-2"]))
+        #expect(Set(merged.masteredEndgameIds) == Set(["end-1", "end-2"]))
+        #expect(Set(merged.convertedAdvantageIds) == Set(["conv-1", "conv-2"]))
+        #expect(merged.boardVisionBestScore == 30)
+        #expect(merged.puzzleRushBlitzBest == 15)
+        #expect(merged.puzzleRushSurvivalBest == 35)
+
+        // Verify JSON backup export/import also preserves solvedMistakeIds
+        let jsonData = try LocalVaultStore.exportBackupJSON(from: merged)
+        let restored = try LocalVaultStore.mergeBackupJSON(jsonData, into: VaultSnapshot())
+        #expect(Set(restored.solvedMistakeIds) == Set(["g1::ply::12", "g2::ply::34"]))
+        #expect(restored.chessComUsername == "remote_chesscom")
+    }
+
+    @Test("BrillyCloudSyncService handles unentitled/test runtime gracefully without crashing")
+    func cloudSyncServiceGracefulFallback() async {
+        let service = BrillyCloudSyncService()
+        let availability = await service.checkAvailability()
+        #expect(!availability.badgeText.isEmpty)
+        #expect(!availability.explanation.isEmpty)
+        let pull = await service.pull()
+        #expect(pull.availability == availability)
+    }
 }

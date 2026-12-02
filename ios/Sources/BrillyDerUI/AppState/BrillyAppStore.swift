@@ -344,6 +344,22 @@ public final class BrillyAppStore {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    public var hasAnyConnectedChessAccount: Bool {
+        !lichessUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !chessComUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    public var connectedPlatformsSummary: String {
+        let hasLi = !lichessUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hasCc = !chessComUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        switch (hasLi, hasCc) {
+        case (true, true): return "Lichess + Chess.com"
+        case (true, false): return "Lichess"
+        case (false, true): return "Chess.com"
+        case (false, false): return ""
+        }
+    }
+
     public var isActivePlatformHandleLocked: Bool {
         let locked = syncPlatform == .chesscom ? isChessComHandleLocked : isLichessHandleLocked
         return locked && !activeHandleForSelectedPlatform.isEmpty
@@ -429,18 +445,36 @@ public final class BrillyAppStore {
     public var puzzleRushBlitzBest: Int = 0
     public var puzzleRushSurvivalBest: Int = 0
 
-    // MARK: - Engine & Storage
+    // MARK: - Engine, Local Vault & Private Apple iCloud Sync
     /// Background analysis engine (single + batch review) powered by MIT-licensed Renegade NNUE (~3300+ Elo offline).
     public let engine = RenegadeEngine()
     /// Dedicated pure-Swift engine for interactive Play Bot, Sandbox, Conversion, and Endgame drills so batch analysis never blocks them.
     public let interactiveEngine = BrillyNativeEngine()
     private let vault = LocalVaultStore()
+    private let cloudSync = BrillyCloudSyncService()
+
+    public var iCloudSyncEnabled: Bool {
+        didSet {
+            UserDefaults.standard.set(iCloudSyncEnabled, forKey: "brilly_icloud_sync_enabled")
+            if iCloudSyncEnabled && isHydrated {
+                Task { @MainActor [weak self] in
+                    await self?.syncWithICloud(manual: false)
+                }
+            }
+        }
+    }
+    public var iCloudAvailability: CloudSyncAvailability = .signedOutOrUnavailable
+    public var isSyncingICloud: Bool = false
+    public var lastICloudSyncDate: Date? = nil
+    public var iCloudErrorMessage: String? = nil
 
     @ObservationIgnored private var isHydrated: Bool = false
     @ObservationIgnored private var hydrationTask: Task<Void, Never>? = nil
     @ObservationIgnored private var hasPendingSave: Bool = false
     @ObservationIgnored private var saveDirty: Bool = false
     @ObservationIgnored private var saveLoopTask: Task<Void, Never>? = nil
+    @ObservationIgnored private var cloudPushTask: Task<Void, Never>? = nil
+    @ObservationIgnored private var kvsMonitorTask: Task<Void, Never>? = nil
 
     @ObservationIgnored private var analysisTask: Task<Void, Never>? = nil
     @ObservationIgnored private var batchTask: Task<Void, Never>? = nil
@@ -687,6 +721,14 @@ public final class BrillyAppStore {
         self.solvedMistakeIds = Set(savedMistakeIds)
         self.isLichessHandleLocked = defaults.bool(forKey: "brilly_lichess_handle_locked")
         self.isChessComHandleLocked = defaults.bool(forKey: "brilly_chesscom_handle_locked")
+        if defaults.object(forKey: "brilly_icloud_sync_enabled") != nil {
+            self.iCloudSyncEnabled = defaults.bool(forKey: "brilly_icloud_sync_enabled")
+        } else {
+            self.iCloudSyncEnabled = true
+        }
+        if let savedCloudStamp = defaults.object(forKey: "brilly_icloud_last_sync") as? Double, savedCloudStamp > 0 {
+            self.lastICloudSyncDate = Date(timeIntervalSince1970: savedCloudStamp)
+        }
 
         self.starterCourses = (try? CourseRepository.loadStarterCourses()) ?? []
         self.recentGames = LichessClient.sampleGames()
@@ -694,6 +736,17 @@ public final class BrillyAppStore {
 
         self.hydrationTask = Task {
             await hydrateFromDisk()
+        }
+        self.kvsMonitorTask = Task { @MainActor [weak self] in
+            let stream = NotificationCenter.default.notifications(
+                named: NSUbiquitousKeyValueStore.didChangeExternallyNotification
+            )
+            for await _ in stream {
+                guard let self, !Task.isCancelled else { break }
+                if self.iCloudSyncEnabled && self.isHydrated {
+                    await self.syncWithICloud(manual: false)
+                }
+            }
         }
     }
 
@@ -765,6 +818,7 @@ public final class BrillyAppStore {
             resumePausedBatchIfNeeded()
             Task {
                 await storeKit.refreshEntitlements()
+                await syncWithICloud(manual: false)
                 await runQuietAutoSyncIfEligible(isColdLaunch: false)
             }
         }
@@ -865,6 +919,9 @@ public final class BrillyAppStore {
         if !snap.solvedEscapeIds.isEmpty {
             self.solvedEscapeIds.formUnion(snap.solvedEscapeIds)
         }
+        if !snap.solvedMistakeIds.isEmpty {
+            self.solvedMistakeIds.formUnion(snap.solvedMistakeIds)
+        }
         self.boardVisionBestScore = snap.boardVisionBestScore
         self.puzzleRushBlitzBest = snap.puzzleRushBlitzBest
         self.puzzleRushSurvivalBest = snap.puzzleRushSurvivalBest
@@ -912,6 +969,10 @@ public final class BrillyAppStore {
             Task { @MainActor [weak self] in
                 await self?.runQuietAutoSyncIfEligible(isColdLaunch: true)
             }
+        }
+        // Automatically check & sync with the user's private Apple iCloud Drive in background (never blocks launch)
+        Task { @MainActor [weak self] in
+            await self?.syncWithICloud(manual: false)
         }
     }
 
@@ -996,6 +1057,7 @@ public final class BrillyAppStore {
                 try? await vault.save(snap)
             }
             saveLoopTask = nil
+            scheduleCloudPushIfEnabled()
         }
     }
 
@@ -1012,9 +1074,14 @@ public final class BrillyAppStore {
         guard isHydrated else { return }
         saveLoopTask?.cancel()
         saveLoopTask = nil
+        cloudPushTask?.cancel()
+        cloudPushTask = nil
         saveDirty = false
         let snap = currentSnapshot()
         let vaultStore = vault
+        let shouldPushCloud = iCloudSyncEnabled && iCloudAvailability == .available
+        let cloudService = cloudSync
+        let kvPayload = currentCloudKVPayload()
         #if canImport(UIKit) && os(iOS)
         var bgTaskId: UIBackgroundTaskIdentifier = .invalid
         bgTaskId = UIApplication.shared.beginBackgroundTask(withName: "BrillyDerVaultFlush") {
@@ -1025,6 +1092,9 @@ public final class BrillyAppStore {
         }
         Task.detached(priority: .userInitiated) {
             try? await vaultStore.save(snap)
+            if shouldPushCloud {
+                _ = await cloudService.push(snapshot: snap, kv: kvPayload)
+            }
             await MainActor.run {
                 if bgTaskId != .invalid {
                     UIApplication.shared.endBackgroundTask(bgTaskId)
@@ -1035,6 +1105,9 @@ public final class BrillyAppStore {
         #else
         Task.detached(priority: .userInitiated) {
             try? await vaultStore.save(snap)
+            if shouldPushCloud {
+                _ = await cloudService.push(snapshot: snap, kv: kvPayload)
+            }
         }
         #endif
     }
@@ -1053,10 +1126,164 @@ public final class BrillyAppStore {
             masteredEndgameIds: Array(masteredEndgameIds),
             convertedAdvantageIds: Array(convertedAdvantageIds),
             solvedEscapeIds: Array(solvedEscapeIds).sorted(),
+            solvedMistakeIds: Array(solvedMistakeIds).sorted(),
             boardVisionBestScore: boardVisionBestScore,
             puzzleRushBlitzBest: puzzleRushBlitzBest,
             puzzleRushSurvivalBest: puzzleRushSurvivalBest
         )
+    }
+
+    private func currentCloudKVPayload() -> CloudKVPayload {
+        CloudKVPayload(
+            lichessUsername: lichessUsername.trimmingCharacters(in: .whitespacesAndNewlines),
+            chessComUsername: chessComUsername.trimmingCharacters(in: .whitespacesAndNewlines),
+            experienceModeRaw: experienceMode.rawValue,
+            boardThemeRaw: boardTheme.rawValue,
+            calloutStyleRaw: calloutStyle.rawValue,
+            dailyOpeningCourseIds: Array(dailyOpeningCourseIds).sorted(),
+            solvedMistakeIds: Array(solvedMistakeIds).sorted(),
+            solvedEscapeIds: Array(solvedEscapeIds).sorted(),
+            dailyStreakDays: dailyStreakDays,
+            lastDailyCompletedDate: lastDailyCompletedDate,
+            updatedAt: Date().timeIntervalSince1970
+        )
+    }
+
+    private func scheduleCloudPushIfEnabled() {
+        guard isHydrated, iCloudSyncEnabled, iCloudAvailability == .available else { return }
+        cloudPushTask?.cancel()
+        cloudPushTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2.5))
+            guard !Task.isCancelled, let self, self.iCloudSyncEnabled else { return }
+            let snap = self.currentSnapshot()
+            let kv = self.currentCloudKVPayload()
+            let result = await self.cloudSync.push(snapshot: snap, kv: kv)
+            self.iCloudAvailability = result.availability
+            if let synced = result.syncedAt {
+                self.lastICloudSyncDate = synced
+                self.iCloudErrorMessage = nil
+                UserDefaults.standard.set(synced.timeIntervalSince1970, forKey: "brilly_icloud_last_sync")
+            } else if let err = result.errorDescription {
+                self.iCloudErrorMessage = err
+            }
+        }
+    }
+
+    /// Automatic, non-destructive bidirectional sync with the user's private Apple iCloud Drive & Key-Value Store.
+    /// Safe no-op when signed out of iCloud or running in an unsigned sideloaded build.
+    public func syncWithICloud(manual: Bool = false) async {
+        let availability = await cloudSync.checkAvailability()
+        self.iCloudAvailability = availability
+        guard iCloudSyncEnabled, availability == .available else {
+            if manual && availability != .available {
+                self.iCloudErrorMessage = availability.explanation
+            }
+            return
+        }
+        guard !isSyncingICloud else { return }
+        isSyncingICloud = true
+        iCloudErrorMessage = nil
+        defer { isSyncingICloud = false }
+
+        let hadHandlesBefore = hasAnyConnectedChessAccount
+        let pulled = await cloudSync.pull()
+        self.iCloudAvailability = pulled.availability
+        guard pulled.availability == .available else { return }
+
+        var localSnap = currentSnapshot()
+        if let remoteSnap = pulled.snapshot {
+            localSnap = LocalVaultStore.mergeSnapshots(local: localSnap, remote: remoteSnap)
+        }
+        if let kv = pulled.kv {
+            if localSnap.lichessUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !kv.lichessUsername.isEmpty {
+                localSnap.lichessUsername = kv.lichessUsername
+            }
+            if localSnap.chessComUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !kv.chessComUsername.isEmpty {
+                localSnap.chessComUsername = kv.chessComUsername
+            }
+            if !kv.solvedMistakeIds.isEmpty {
+                localSnap.solvedMistakeIds = Array(Set(localSnap.solvedMistakeIds + kv.solvedMistakeIds)).sorted()
+            }
+            if !kv.solvedEscapeIds.isEmpty {
+                localSnap.solvedEscapeIds = Array(Set(localSnap.solvedEscapeIds + kv.solvedEscapeIds)).sorted()
+            }
+            localSnap.dailyStreakDays = max(localSnap.dailyStreakDays, kv.dailyStreakDays)
+            if let d = kv.lastDailyCompletedDate, (localSnap.lastDailyCompletedDate ?? "") < d {
+                localSnap.lastDailyCompletedDate = d
+            }
+            if !kv.dailyOpeningCourseIds.isEmpty && dailyOpeningCourseIds.isEmpty {
+                let valid = Set(allCourses.map(\.id))
+                let restored = Set(kv.dailyOpeningCourseIds).intersection(valid)
+                if !restored.isEmpty {
+                    dailyOpeningCourseIds = restored
+                }
+            }
+        }
+
+        applyMergedSnapshot(localSnap)
+        try? await vault.save(localSnap)
+
+        let pushed = await cloudSync.push(snapshot: localSnap, kv: currentCloudKVPayload())
+        self.iCloudAvailability = pushed.availability
+        if let synced = pushed.syncedAt {
+            self.lastICloudSyncDate = synced
+            self.iCloudErrorMessage = nil
+            UserDefaults.standard.set(synced.timeIntervalSince1970, forKey: "brilly_icloud_last_sync")
+            if manual {
+                triggerHaptic(.success)
+            }
+        } else if let err = pushed.errorDescription {
+            self.iCloudErrorMessage = err
+            if manual {
+                triggerHaptic(.error)
+            }
+        }
+
+        // If iCloud just restored chess handles onto a fresh device, quietly pull their recent games too
+        if !hadHandlesBefore && hasAnyConnectedChessAccount && hasCompletedOnboarding {
+            Task { @MainActor [weak self] in
+                await self?.runQuietAutoSyncIfEligible(isColdLaunch: true)
+            }
+        }
+    }
+
+    private func applyMergedSnapshot(_ merged: VaultSnapshot) {
+        self.analyzedGames = merged.analyzedGames.map { GameAnalyzer.reclassifyIfOutdated($0) }
+        self.customCourses = merged.customCourses
+        self.bookmarks = merged.bookmarks
+        self.masteredEndgameIds = Set(merged.masteredEndgameIds)
+        self.convertedAdvantageIds = Set(merged.convertedAdvantageIds)
+        self.solvedEscapeIds.formUnion(merged.solvedEscapeIds)
+        self.solvedMistakeIds.formUnion(merged.solvedMistakeIds)
+        self.dailyStreakDays = merged.dailyStreakDays
+        self.lastDailyCompletedDate = merged.lastDailyCompletedDate
+        self.woodpeckerCycle = merged.woodpeckerCycle
+        self.boardVisionBestScore = merged.boardVisionBestScore
+        self.puzzleRushBlitzBest = merged.puzzleRushBlitzBest
+        self.puzzleRushSurvivalBest = merged.puzzleRushSurvivalBest
+        if !merged.lichessUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            self.lichessUsername = merged.lichessUsername
+            self.isLichessHandleLocked = true
+        }
+        if !merged.chessComUsername.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            self.chessComUsername = merged.chessComUsername
+            self.isChessComHandleLocked = true
+        }
+
+        validateDailyStreakLiveness()
+
+        if !self.analyzedGames.isEmpty {
+            let existingIds = Set(recentGames.map(\.id))
+            let importedRecords = self.analyzedGames.map(\.game).filter { !existingIds.contains($0.id) }
+            if !importedRecords.isEmpty {
+                recentGames = (importedRecords + recentGames).sorted { $0.createdAt > $1.createdAt }
+            }
+            if activeAnalyzedGame == nil {
+                activeAnalyzedGame = self.analyzedGames.first
+            }
+        }
+        rehydrateFsrsCards(existing: merged.fsrsCards)
+        derivedCacheKeyVersion &+= 1
     }
 
     public func exportBackupData() throws -> Data {
@@ -1102,6 +1329,7 @@ public final class BrillyAppStore {
         self.masteredEndgameIds = Set(merged.masteredEndgameIds)
         self.convertedAdvantageIds = Set(merged.convertedAdvantageIds)
         self.solvedEscapeIds.formUnion(merged.solvedEscapeIds)
+        self.solvedMistakeIds.formUnion(merged.solvedMistakeIds)
         self.dailyStreakDays = merged.dailyStreakDays
         self.lastDailyCompletedDate = merged.lastDailyCompletedDate
         self.woodpeckerCycle = merged.woodpeckerCycle
@@ -1224,6 +1452,82 @@ public final class BrillyAppStore {
     }
 
     // MARK: - Sync & Scout Actions
+
+    /// One-tap sync across all connected chess accounts (Lichess and/or Chess.com saved in Settings).
+    public func syncAllConnectedAccounts() async {
+        let liHandle = lichessUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        let ccHandle = chessComUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !liHandle.isEmpty || !ccHandle.isEmpty else {
+            syncErrorMessage = "Connect a Lichess or Chess.com username in Settings first."
+            return
+        }
+
+        syncTask?.cancel()
+        syncGeneration &+= 1
+        let gen = syncGeneration
+        isSyncing = true
+        syncErrorMessage = nil
+
+        let task = Task { @MainActor in
+            defer {
+                if self.syncGeneration == gen { self.isSyncing = false }
+            }
+            var fetchedAll: [GameRecord] = []
+            var errors: [String] = []
+            var syncedPlatforms: Set<GameSource> = []
+
+            if !liHandle.isEmpty {
+                do {
+                    let games = try await LichessClient.fetchRecentGames(username: liHandle, maxGames: 30)
+                    fetchedAll.append(contentsOf: games)
+                    syncedPlatforms.insert(.lichess)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    errors.append("Lichess: \(error.localizedDescription)")
+                }
+            }
+
+            if !ccHandle.isEmpty {
+                do {
+                    let games = try await ChessComClient.fetchRecentGames(username: ccHandle, maxGames: 30)
+                    fetchedAll.append(contentsOf: games)
+                    syncedPlatforms.insert(.chesscom)
+                } catch is CancellationError {
+                    return
+                } catch {
+                    errors.append("Chess.com: \(error.localizedDescription)")
+                }
+            }
+
+            guard self.syncGeneration == gen, !Task.isCancelled else { return }
+
+            if !fetchedAll.isEmpty {
+                let fetchedIds = Set(fetchedAll.map(\.id))
+                let bookmarkedGameIds = Set(self.bookmarks.map(\.gameId))
+                let preserved = self.recentGames.filter { rec in
+                    rec.source != .sample && !fetchedIds.contains(rec.id) &&
+                    (rec.source == .pgn ||
+                     !syncedPlatforms.contains(rec.source) ||
+                     self.analyzedGames.contains(where: { ag in ag.id == rec.id }) ||
+                     bookmarkedGameIds.contains(rec.id))
+                }
+                self.recentGames = (fetchedAll + preserved).sorted { $0.createdAt > $1.createdAt }
+                self.triggerHaptic(.success)
+                if !errors.isEmpty {
+                    self.syncErrorMessage = errors.joined(separator: " · ")
+                }
+                self.persistToDisk()
+            } else if !errors.isEmpty {
+                self.syncErrorMessage = errors.joined(separator: " · ")
+                self.triggerHaptic(.error)
+            } else {
+                self.syncErrorMessage = "No recent standard games found for your connected accounts."
+            }
+        }
+        syncTask = task
+        await task.value
+    }
 
     public func syncRecentGames() async {
         syncTask?.cancel()
@@ -2665,6 +2969,7 @@ public final class BrillyAppStore {
         guard !id.isEmpty else { return }
         if solvedMistakeIds.insert(id).inserted {
             derivedCacheKeyVersion &+= 1
+            persistToDisk()
         }
     }
 

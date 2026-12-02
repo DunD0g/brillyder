@@ -189,6 +189,7 @@ public struct VaultSnapshot: Codable, Sendable {
     public var masteredEndgameIds: [String]
     public var convertedAdvantageIds: [String]
     public var solvedEscapeIds: [String]
+    public var solvedMistakeIds: [String]
     public var boardVisionBestScore: Int
     public var puzzleRushBlitzBest: Int
     public var puzzleRushSurvivalBest: Int
@@ -206,6 +207,7 @@ public struct VaultSnapshot: Codable, Sendable {
         masteredEndgameIds: [String] = [],
         convertedAdvantageIds: [String] = [],
         solvedEscapeIds: [String] = [],
+        solvedMistakeIds: [String] = [],
         boardVisionBestScore: Int = 0,
         puzzleRushBlitzBest: Int = 0,
         puzzleRushSurvivalBest: Int = 0
@@ -222,6 +224,7 @@ public struct VaultSnapshot: Codable, Sendable {
         self.masteredEndgameIds = masteredEndgameIds
         self.convertedAdvantageIds = convertedAdvantageIds
         self.solvedEscapeIds = solvedEscapeIds
+        self.solvedMistakeIds = solvedMistakeIds
         self.boardVisionBestScore = boardVisionBestScore
         self.puzzleRushBlitzBest = puzzleRushBlitzBest
         self.puzzleRushSurvivalBest = puzzleRushSurvivalBest
@@ -241,6 +244,7 @@ public struct VaultSnapshot: Codable, Sendable {
         self.masteredEndgameIds = (try? c.decode([String].self, forKey: .masteredEndgameIds)) ?? []
         self.convertedAdvantageIds = (try? c.decode([String].self, forKey: .convertedAdvantageIds)) ?? []
         self.solvedEscapeIds = (try? c.decode([String].self, forKey: .solvedEscapeIds)) ?? []
+        self.solvedMistakeIds = (try? c.decode([String].self, forKey: .solvedMistakeIds)) ?? []
         self.boardVisionBestScore = (try? c.decode(Int.self, forKey: .boardVisionBestScore)) ?? 0
         self.puzzleRushBlitzBest = (try? c.decode(Int.self, forKey: .puzzleRushBlitzBest)) ?? 0
         self.puzzleRushSurvivalBest = (try? c.decode(Int.self, forKey: .puzzleRushSurvivalBest)) ?? 0
@@ -328,6 +332,13 @@ public actor LocalVaultStore {
             prefs.append(.init(
                 key: "brillyder_escape_solved_v1",
                 value: .array(snapshot.solvedEscapeIds.map { .string($0) }),
+                updatedAt: nowMs
+            ))
+        }
+        if !snapshot.solvedMistakeIds.isEmpty {
+            prefs.append(.init(
+                key: "brillyder_mistakes_solved_v1",
+                value: .array(snapshot.solvedMistakeIds.map { .string($0) }),
                 updatedAt: nowMs
             ))
         }
@@ -546,6 +557,16 @@ public actor LocalVaultStore {
                         merged.solvedEscapeIds = Array(Set(merged.solvedEscapeIds + ids)).sorted()
                     }
                 }
+            case "brillyder_mistakes_solved_v1":
+                if case .array(let arr) = pref.value {
+                    let ids = arr.compactMap { v -> String? in
+                        if case .string(let s) = v { return s }
+                        return nil
+                    }
+                    if !ids.isEmpty {
+                        merged.solvedMistakeIds = Array(Set(merged.solvedMistakeIds + ids)).sorted()
+                    }
+                }
             case "brillyder_daily_done":
                 if case .string(let d) = pref.value, parseDayStringToEpochMs(d) != nil {
                     if (merged.lastDailyCompletedDate ?? "") < d {
@@ -621,6 +642,104 @@ public actor LocalVaultStore {
             skippedItems: skipped
         )
         return (merged, summary)
+    }
+
+    /// Non-destructive bidirectional merge between a local device snapshot and an iCloud snapshot.
+    /// Unions games, FSRS cards (newest review / unlocked preserved), solved mistakes/escapes/endgames,
+    /// bookmarks, custom courses, best scores, and fills missing chess handles from remote.
+    public static func mergeSnapshots(local: VaultSnapshot, remote: VaultSnapshot) -> VaultSnapshot {
+        var merged = local
+
+        // 1. Analyzed games (newest analyzedAt per id, non-empty plies)
+        var gamesById = Dictionary(
+            local.analyzedGames.filter { !$0.plies.isEmpty }.map { ($0.id, $0) },
+            uniquingKeysWith: { a, b in a.analyzedAt >= b.analyzedAt ? a : b }
+        )
+        for incoming in remote.analyzedGames where !incoming.plies.isEmpty {
+            if let cur = gamesById[incoming.id], cur.analyzedAt >= incoming.analyzedAt { continue }
+            gamesById[incoming.id] = incoming
+        }
+        merged.analyzedGames = Array(gamesById.values).sorted { $0.game.createdAt > $1.game.createdAt }
+
+        // 2. FSRS cards (preserve unlocked, prefer newest review then higher attempts)
+        var cardsById = Dictionary(
+            local.fsrsCards.map { ($0.cardId, $0) },
+            uniquingKeysWith: { a, b in mergeCard(existing: a, incoming: b) }
+        )
+        for incoming in remote.fsrsCards {
+            if let cur = cardsById[incoming.cardId] {
+                cardsById[incoming.cardId] = mergeCard(existing: cur, incoming: incoming)
+            } else {
+                cardsById[incoming.cardId] = incoming
+            }
+        }
+        merged.fsrsCards = Array(cardsById.values)
+
+        // 3. Custom courses (union by id; keep richer line count on collision)
+        var coursesById = Dictionary(
+            local.customCourses.map { ($0.id, $0) },
+            uniquingKeysWith: { a, b in a.lines.count >= b.lines.count ? a : b }
+        )
+        for incoming in remote.customCourses {
+            if let cur = coursesById[incoming.id], cur.lines.count >= incoming.lines.count { continue }
+            coursesById[incoming.id] = incoming
+        }
+        merged.customCourses = Array(coursesById.values)
+
+        // 4. Bookmarks (merge by gameId::ply keeping newest createdAt)
+        var bmByKey = Dictionary(
+            local.bookmarks.map { ("\($0.gameId)::\($0.ply)", $0) },
+            uniquingKeysWith: { a, b in a.createdAt >= b.createdAt ? a : b }
+        )
+        for incoming in remote.bookmarks {
+            let key = "\(incoming.gameId)::\(incoming.ply)"
+            if let cur = bmByKey[key], cur.createdAt >= incoming.createdAt { continue }
+            bmByKey[key] = incoming
+        }
+        merged.bookmarks = Array(bmByKey.values).sorted { $0.createdAt > $1.createdAt }
+
+        // 5. Streaks & personal bests
+        merged.dailyStreakDays = max(local.dailyStreakDays, remote.dailyStreakDays)
+        if let remDate = remote.lastDailyCompletedDate, parseDayStringToEpochMs(remDate) != nil {
+            if (merged.lastDailyCompletedDate ?? "") < remDate {
+                merged.lastDailyCompletedDate = remDate
+            }
+        }
+        merged.boardVisionBestScore = max(local.boardVisionBestScore, remote.boardVisionBestScore)
+        merged.puzzleRushBlitzBest = max(local.puzzleRushBlitzBest, remote.puzzleRushBlitzBest)
+        merged.puzzleRushSurvivalBest = max(local.puzzleRushSurvivalBest, remote.puzzleRushSurvivalBest)
+
+        // 6. Chess handles (preserve local non-empty edits; populate from iCloud on fresh installs/devices)
+        let localLi = local.lichessUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        let remoteLi = remote.lichessUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        merged.lichessUsername = !localLi.isEmpty ? localLi : remoteLi
+
+        let localCc = local.chessComUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        let remoteCc = remote.chessComUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+        merged.chessComUsername = !localCc.isEmpty ? localCc : remoteCc
+
+        // 7. Woodpecker cycle (furthest progress wins)
+        let cycles = [local.woodpeckerCycle, remote.woodpeckerCycle].compactMap { $0 }
+        merged.woodpeckerCycle = cycles.max { lhs, rhs in
+            if lhs.completedCycles.count != rhs.completedCycles.count {
+                return lhs.completedCycles.count < rhs.completedCycles.count
+            }
+            if lhs.currentCycle != rhs.currentCycle {
+                return lhs.currentCycle < rhs.currentCycle
+            }
+            if lhs.activeIndex != rhs.activeIndex {
+                return lhs.activeIndex < rhs.activeIndex
+            }
+            return lhs.createdAt < rhs.createdAt
+        }
+
+        // 8. Solved & mastered sets (non-destructive unions)
+        merged.masteredEndgameIds = Array(Set(local.masteredEndgameIds + remote.masteredEndgameIds)).sorted()
+        merged.convertedAdvantageIds = Array(Set(local.convertedAdvantageIds + remote.convertedAdvantageIds)).sorted()
+        merged.solvedEscapeIds = Array(Set(local.solvedEscapeIds + remote.solvedEscapeIds)).sorted()
+        merged.solvedMistakeIds = Array(Set(local.solvedMistakeIds + remote.solvedMistakeIds)).sorted()
+
+        return merged
     }
 
     // MARK: - Helpers

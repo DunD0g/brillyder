@@ -17,8 +17,6 @@ public struct GamesTabView: View {
     @State private var pgnError: String? = nil
     @State private var scoutDraft: String = ""
     @State private var scoutPlatform: GameSource = .lichess
-    @State private var handleSavedNotice: String? = nil
-    @State private var noticeTask: Task<Void, Never>? = nil
 
     private var filteredGames: [GameRecord] {
         let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -47,130 +45,74 @@ public struct GamesTabView: View {
     }
 
     public var body: some View {
-        @Bindable var bindableStore = store
-
         ZStack {
             CosmicVoidBackdrop(style: store.surfaceStyle)
 
             ScrollView {
                 VStack(spacing: 14) {
-                    // MARK: - 1. Platform Sync Card
-                    VStack(spacing: 12) {
-                        Picker("Platform", selection: $bindableStore.syncPlatform) {
-                            Text("Lichess").tag(GameSource.lichess)
-                            Text("Chess.com").tag(GameSource.chesscom)
-                        }
-                        .pickerStyle(.segmented)
-
-                        if store.isActivePlatformHandleLocked {
-                            // Compact read-only "Set & Forget" username pill + Sync button
-                            let masked = store.maskedProfileUsername(store.activeHandleForSelectedPlatform)
-                            HStack(spacing: 10) {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "person.crop.circle.fill")
-                                        .font(.subheadline)
-                                        .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.75))
-
-                                    Text(masked.text)
-                                        .font(.subheadline.weight(.semibold))
-                                        .foregroundStyle(BrillyPalette.inkSecondary)
-                                        .lineLimit(1)
-                                        .blur(radius: masked.isBlurred ? 5 : 0)
-
-                                    Spacer(minLength: 4)
-
-                                    Image(systemName: "lock.fill")
-                                        .font(.caption2)
-                                        .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.5))
-                                }
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 9)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                        .fill(Color.white.opacity(0.05))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                                .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
-                                        )
-                                )
-                                .accessibilityLabel("Saved \(store.syncPlatform == .chesscom ? "Chess.com" : "Lichess") username")
-
-                                Button {
-                                    Task { await store.syncRecentGames() }
-                                } label: {
+                    // MARK: - 1. Clean 1-Tap Sync & Import Card (usernames managed in Settings)
+                    VStack(spacing: 10) {
+                        if store.hasAnyConnectedChessAccount {
+                            Button {
+                                Task { await store.syncAllConnectedAccounts() }
+                            } label: {
+                                HStack(spacing: 10) {
                                     if store.isSyncing {
                                         ProgressView()
                                             .tint(BrillyPalette.voidBg)
-                                            .frame(width: 72, height: 38)
-                                            .background(RoundedRectangle(cornerRadius: 12).fill(BrillyPalette.brillyTeal))
+                                            .controlSize(.small)
                                     } else {
-                                        Text("Sync")
+                                        Image(systemName: "arrow.triangle.2.circlepath")
                                             .font(.subheadline.weight(.bold))
-                                            .foregroundStyle(BrillyPalette.voidBg)
-                                            .frame(width: 72, height: 38)
-                                            .background(RoundedRectangle(cornerRadius: 12).fill(BrillyPalette.brillyTeal))
                                     }
+                                    Text(store.isSyncing ? "Syncing Games…" : "Sync Games")
+                                        .font(.subheadline.weight(.bold))
+                                        .lineLimit(1)
+                                    Spacer(minLength: 4)
+                                    Text(store.connectedPlatformsSummary)
+                                        .font(.caption2.weight(.bold))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 3)
+                                        .background(Capsule().fill(BrillyPalette.voidBg.opacity(0.18)))
                                 }
-                                .buttonStyle(.plain)
-                                .disabled(store.isSyncing)
+                                .foregroundStyle(BrillyPalette.voidBg)
+                                .padding(.horizontal, 14)
+                                .frame(maxWidth: .infinity, minHeight: 42)
+                                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(BrillyPalette.brillyTeal))
                             }
+                            .buttonStyle(BrillyPressScaleStyle())
+                            .disabled(store.isSyncing)
                         } else {
-                            // First-time setup: editable field + Set & Sync
-                            HStack(spacing: 10) {
-                                TextField(
-                                    store.syncPlatform == .chesscom ? "Chess.com username" : "Lichess username",
-                                    text: store.syncPlatform == .chesscom ? $bindableStore.chessComUsername : $bindableStore.lichessUsername
-                                )
-                                .textFieldStyle(.plain)
-                                #if os(iOS)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                                .submitLabel(.go)
-                                #endif
-                                .onSubmit {
-                                    commitAndSyncHandle()
-                                }
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 10)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.08)))
-                                .foregroundStyle(BrillyPalette.inkPrimary)
-
-                                let syncDisabled = store.isSyncing || store.activeHandleForSelectedPlatform.isEmpty
-                                Button {
-                                    commitAndSyncHandle()
-                                } label: {
-                                    if store.isSyncing {
-                                        ProgressView()
-                                            .tint(BrillyPalette.voidBg)
-                                            .frame(width: 96, height: 40)
-                                            .background(RoundedRectangle(cornerRadius: 12).fill(BrillyPalette.brillyTeal))
-                                    } else {
-                                        Text("Set & Sync")
+                            Button {
+                                store.triggerHaptic(.move)
+                                store.showingSettings = true
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: "person.badge.plus")
+                                        .font(.subheadline.weight(.bold))
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text("Connect Lichess or Chess.com")
                                             .font(.subheadline.weight(.bold))
                                             .lineLimit(1)
-                                            .minimumScaleFactor(0.82)
-                                            .foregroundStyle(BrillyPalette.voidBg)
-                                            .frame(width: 96, height: 40)
-                                            .background(RoundedRectangle(cornerRadius: 12).fill(BrillyPalette.brillyTeal))
-                                            .opacity(syncDisabled ? 0.45 : 1.0)
+                                            .minimumScaleFactor(0.85)
+                                        Text("Managed cleanly in Settings & synced via iCloud")
+                                            .font(.caption2.weight(.medium))
+                                            .opacity(0.82)
+                                            .lineLimit(1)
                                     }
+                                    Spacer(minLength: 4)
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.bold))
                                 }
-                                .buttonStyle(.plain)
-                                .disabled(syncDisabled)
+                                .foregroundStyle(BrillyPalette.voidBg)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .frame(maxWidth: .infinity)
+                                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(BrillyPalette.brillyTeal))
                             }
-                        }
-
-                        if let notice = handleSavedNotice {
-                            HStack(spacing: 6) {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(BrillyPalette.brillyTeal)
-                                Text(notice)
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(BrillyPalette.brillyTeal)
-                                Spacer()
-                            }
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                            .buttonStyle(BrillyPressScaleStyle())
                         }
 
                         // Compact Tools Row: Paste PGN | Board Editor | Scout
@@ -202,7 +144,7 @@ public struct GamesTabView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
-                    .padding(16)
+                    .padding(14)
                     .brillySurface(store.surfaceStyle, cornerRadius: 20, tint: BrillyPalette.brillyTeal)
 
                     // MARK: - 2. Batch Analyze Control Card
@@ -730,24 +672,5 @@ public struct GamesTabView: View {
                 Label("Copy PGN", systemImage: "doc.on.doc")
             }
         }
-    }
-
-    private func commitAndSyncHandle() {
-        let clean = store.activeHandleForSelectedPlatform
-        guard !clean.isEmpty else { return }
-        withAnimation(.snappy(duration: 0.24)) {
-            store.lockHandle(for: store.syncPlatform)
-            handleSavedNotice = "Username saved — change anytime in Settings"
-        }
-        store.triggerHaptic(.success)
-        noticeTask?.cancel()
-        noticeTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(3.5))
-            guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.25)) {
-                handleSavedNotice = nil
-            }
-        }
-        Task { await store.syncRecentGames() }
     }
 }

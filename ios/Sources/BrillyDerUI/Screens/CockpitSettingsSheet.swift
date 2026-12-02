@@ -66,6 +66,7 @@ public struct CockpitSettingsSheet: View {
                         // 2. Accounts & Startup
                         settingsGroupHeader("Accounts & Sync", icon: "person.crop.circle.fill")
                         chessAccountsCard
+                        iCloudSyncCard
                         launchAndAutoSyncCard
 
                         // 3. Engine & Daily Training
@@ -553,18 +554,159 @@ public struct CockpitSettingsSheet: View {
                 }
             }
 
+            if store.hasAnyConnectedChessAccount {
+                Button {
+                    Task {
+                        await store.syncAllConnectedAccounts()
+                        if store.syncErrorMessage == nil {
+                            accountStatusMessage = "Synced \(store.connectedPlatformsSummary)"
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        if store.isSyncing {
+                            ProgressView()
+                                .tint(BrillyPalette.voidBg)
+                                .controlSize(.small)
+                        } else {
+                            Image(systemName: "arrow.triangle.2.circlepath")
+                                .font(.caption.weight(.bold))
+                        }
+                        Text(store.isSyncing ? "Syncing Games…" : "Sync \(store.connectedPlatformsSummary) Now")
+                            .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(BrillyPalette.voidBg)
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(BrillyPalette.brillyTeal))
+                }
+                .buttonStyle(BrillyPressScaleStyle())
+                .disabled(store.isSyncing)
+            }
+
             if let msg = accountStatusMessage {
                 Text(msg)
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(BrillyPalette.brillyTeal)
             } else {
-                Text("Saved handles stay locked as a clean pill on the Games tab. Edit or clear them here anytime.")
+                Text("Usernames stay cleanly hidden here in Settings and sync across devices via Apple iCloud — keeping your Games tab clutter-free.")
                     .font(.caption2)
                     .foregroundStyle(BrillyPalette.inkSecondary)
             }
         }
         .padding(16)
         .brillySurface(store.surfaceStyle, cornerRadius: 20)
+    }
+
+    private var iCloudSyncCard: some View {
+        @Bindable var bindableStore = store
+        let isAvail = store.iCloudAvailability.isAvailable
+        let badgeColor: Color = {
+            switch store.iCloudAvailability {
+            case .available: return BrillyPalette.brillyTeal
+            case .iCloudDriveDisabled: return BrillyPalette.goldAmber
+            case .signedOutOrUnavailable: return BrillyPalette.inkSecondary
+            }
+        }()
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Label("APPLE ICLOUD SYNC", systemImage: isAvail ? "icloud.fill" : "icloud.slash")
+                    .font(.caption.weight(.bold))
+                    .tracking(0.9)
+                    .foregroundStyle(BrillyPalette.brillyTeal)
+                Spacer()
+                Text(store.iCloudAvailability.badgeText)
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(badgeColor)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 3)
+                    .background(Capsule().fill(badgeColor.opacity(0.16)))
+            }
+
+            Toggle(isOn: $bindableStore.iCloudSyncEnabled) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Automatic Private iCloud Sync")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(BrillyPalette.inkPrimary)
+                    Text("Syncs usernames, analyzed games, FSRS progress, solved mistakes & bookmarks using your iPhone's Apple Account.")
+                        .font(.caption2)
+                        .foregroundStyle(BrillyPalette.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(BrillyPalette.brillyTeal)
+
+            if isAvail {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if store.isSyncingICloud {
+                            Text("Syncing with iCloud Drive…")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(BrillyPalette.brillyTeal)
+                        } else if let last = store.lastICloudSyncDate {
+                            Text("Last synced \(last.formatted(date: .abbreviated, time: .shortened))")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(BrillyPalette.inkPrimary)
+                        } else {
+                            Text("Ready — syncs automatically in background")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(BrillyPalette.inkSecondary)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    Button {
+                        Task { await store.syncWithICloud(manual: true) }
+                    } label: {
+                        HStack(spacing: 5) {
+                            if store.isSyncingICloud {
+                                ProgressView()
+                                    .controlSize(.mini)
+                                    .tint(BrillyPalette.voidBg)
+                            } else {
+                                Image(systemName: "arrow.clockwise.icloud.fill")
+                                    .font(.caption.weight(.bold))
+                            }
+                            Text("Sync Now")
+                                .font(.caption.weight(.bold))
+                        }
+                        .foregroundStyle(BrillyPalette.voidBg)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(BrillyPalette.brillyTeal))
+                    }
+                    .buttonStyle(BrillyPressScaleStyle())
+                    .disabled(store.isSyncingICloud || !store.iCloudSyncEnabled)
+                    .opacity(store.iCloudSyncEnabled ? 1.0 : 0.45)
+                }
+            } else {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "info.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(badgeColor)
+                        .padding(.top, 1)
+                    Text(store.iCloudAvailability.explanation)
+                        .font(.caption2)
+                        .foregroundStyle(BrillyPalette.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.05)))
+            }
+
+            if let err = store.iCloudErrorMessage, isAvail {
+                Text(err)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(BrillyPalette.blunderRose)
+            }
+
+            Text("Zero separate Apple login · Zero BrillyDer servers · Stored privately in your Apple iCloud Drive.")
+                .font(.caption2)
+                .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.85))
+        }
+        .padding(16)
+        .brillySurface(store.surfaceStyle, cornerRadius: 20, tint: BrillyPalette.brillyTeal)
     }
 
     private var launchAndAutoSyncCard: some View {
@@ -1731,7 +1873,11 @@ public struct BrillyPrivacySheet: View {
                     VStack(alignment: .leading, spacing: 14) {
                         policyCard(
                             title: "100% Local-First & Private",
-                            body: "BrillyDer stores all analyzed games, FSRS opening progress, mistake decks, bookmarks, and preferences strictly on your device. We operate zero developer servers, require no account sign-in, and collect zero personal or behavioral tracking data."
+                            body: "BrillyDer stores all analyzed games, FSRS opening progress, mistake decks, bookmarks, and preferences locally on your device. We operate zero developer servers, require no BrillyDer account sign-in, and collect zero personal or behavioral tracking data."
+                        )
+                        policyCard(
+                            title: "Optional Private Apple iCloud Sync",
+                            body: "When iCloud Sync is enabled on a device signed into Apple iCloud, BrillyDer mirrors your chess handles, analyzed games, FSRS progress, solved mistakes, and bookmarks directly into your own private Apple iCloud Drive container. BrillyDer never accesses your Apple Account or iCloud data."
                         )
                         policyCard(
                             title: "Optional Public Chess API Lookups",
