@@ -217,13 +217,14 @@ public enum BotOpeningBookResolver {
         }
 
         // 2. Smart Setup Guide: if the active side is Free Play and the opponent chose a specific opening,
-        //    follow the opponent's course setup moves for the opening phase so the chosen opening actually occurs!
+        //    follow the opponent's course setup moves through the full opening line so traps & main lines always occur!
         if selection == .freePlay,
            guideOpponentOpening,
-           sanHistory.count < 8,
            case .course(let oppCourseId, let oppLineId) = opponentSelection,
            let oppCourse = courses.first(where: { $0.id == oppCourseId }) {
-            if let match = matchMove(in: oppCourse, preferredLineId: oppLineId, board: board, sanHistory: sanHistory) {
+            let maxGuidePlies = oppLineId != nil ? 40 : 16
+            if sanHistory.count < maxGuidePlies,
+               let match = matchMove(in: oppCourse, preferredLineId: oppLineId, board: board, sanHistory: sanHistory) {
                 return match
             }
         }

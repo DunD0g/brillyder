@@ -333,9 +333,21 @@ struct OpeningSparView: View {
     @State private var inBook: Bool = true
     @State private var hintArrow: BoardArrow? = nil
 
+    private struct SparToastBanner: Identifiable, Equatable {
+        let id = UUID()
+        let icon: String
+        let title: String
+        let subtitle: String
+        let tint: Color
+        let showUndoAction: Bool
+    }
+
     @State private var localSwiftEngine = BrillyNativeEngine()
     @State private var botTask: Task<Void, Never>? = nil
     @State private var hintTask: Task<Void, Never>? = nil
+    @State private var toastTask: Task<Void, Never>? = nil
+    @State private var activeToast: SparToastBanner? = nil
+    @State private var lastDeviationExpectedSan: String? = nil
     @State private var gameGeneration: Int = 0
     @State private var hasBootstrapped: Bool = false
 
@@ -455,6 +467,54 @@ struct OpeningSparView: View {
 
             if showEvalBar {
                 EvalBarView(score: liveScore, orientation: userColor)
+            }
+
+            // 3b. Floating Toast Notification (Off-Book with 1-tap Undo, or Line Complete!)
+            if let toast = activeToast {
+                HStack(spacing: 10) {
+                    Image(systemName: toast.icon)
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(toast.tint)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(toast.title)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(BrillyPalette.inkPrimary)
+                            .lineLimit(1)
+                        Text(toast.subtitle)
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(BrillyPalette.inkSecondary)
+                            .lineLimit(2)
+                    }
+                    Spacer(minLength: 4)
+                    if toast.showUndoAction && !moveHistory.isEmpty {
+                        Button {
+                            dismissToast()
+                            takebackSparMove(allowWhileThinking: true)
+                        } label: {
+                            Text("Retry")
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(BrillyPalette.voidBg)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(toast.tint))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Button {
+                        dismissToast()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(BrillyPalette.inkSecondary)
+                            .padding(5)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss notice")
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .brillySurface(store.surfaceStyle, cornerRadius: 14, tint: toast.tint)
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
 
             // 4. Interactive Chessboard
@@ -583,6 +643,8 @@ struct OpeningSparView: View {
         }
         .onDisappear {
             stopTasks()
+            toastTask?.cancel()
+            toastTask = nil
         }
         .sheet(isPresented: $showingBotPicker) {
             BotProfilePickerSheet(
@@ -599,6 +661,43 @@ struct OpeningSparView: View {
 
     // MARK: - Sparring Engine & Book Tracking
 
+    private func showToast(
+        icon: String,
+        title: String,
+        subtitle: String,
+        tint: Color,
+        showUndoAction: Bool = false,
+        durationSeconds: Double = 4.6
+    ) {
+        toastTask?.cancel()
+        let banner = SparToastBanner(
+            icon: icon,
+            title: title,
+            subtitle: subtitle,
+            tint: tint,
+            showUndoAction: showUndoAction
+        )
+        withAnimation(.snappy(duration: 0.24)) {
+            activeToast = banner
+        }
+        let bannerId = banner.id
+        toastTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Int(durationSeconds * 1000)))
+            guard !Task.isCancelled, self.activeToast?.id == bannerId else { return }
+            withAnimation(.easeOut(duration: 0.25)) {
+                self.activeToast = nil
+            }
+        }
+    }
+
+    private func dismissToast() {
+        toastTask?.cancel()
+        toastTask = nil
+        withAnimation(.easeOut(duration: 0.18)) {
+            activeToast = nil
+        }
+    }
+
     private func stopTasks() {
         gameGeneration &+= 1
         botTask?.cancel()
@@ -610,6 +709,8 @@ struct OpeningSparView: View {
 
     private func resetSparGame() {
         stopTasks()
+        dismissToast()
+        lastDeviationExpectedSan = nil
         board = ChessBoard()
         moveHistory = []
         positionCounts = [board.positionKey: 1]
@@ -636,10 +737,19 @@ struct OpeningSparView: View {
                 }
             }
             inBook = false
-            bookStatusTint = BrillyPalette.goldAmber
-            bookStatusText = "End of line reached (\(line.title)) — play on vs \(botProfile.shortName)!"
-            if board.turn != userColor {
-                triggerBotSparReply()
+            bookStatusTint = Color(hex: 0x22C55E)
+            bookStatusText = "Line complete (\(line.title)) — now playing vs \(botProfile.shortName) (\(botProfile.eloLabel))."
+            evaluateGameOver()
+            if !isGameOver {
+                showToast(
+                    icon: "checkmark.seal.fill",
+                    title: "End of Opening Line",
+                    subtitle: "Now sparring free middlegame vs \(botProfile.shortName) (\(botProfile.eloLabel)).",
+                    tint: Color(hex: 0x22C55E)
+                )
+                if board.turn != userColor {
+                    triggerBotSparReply()
+                }
             }
         } else {
             bookStatusTint = BrillyPalette.brillyTeal
@@ -690,31 +800,66 @@ struct OpeningSparView: View {
         guard let applied = try? board.apply(move) else { return }
         let matchedBook = expectedBook.contains(where: { normalizeSan($0) == normalizeSan(applied.san) })
         let wasInBook = inBook && matchedBook
+        var justLeftBook = false
 
         if inBook && !expectedBook.isEmpty && !matchedBook {
+            let expectedStr = expectedBook.first ?? ""
             inBook = false
+            justLeftBook = true
+            lastDeviationExpectedSan = expectedStr
             bookStatusTint = BrillyPalette.goldAmber
-            bookStatusText = "Left book with \(applied.san) (book was \(expectedBook.first ?? "")) — playing on vs \(botProfile.shortName)!"
+            bookStatusText = "Off book with \(applied.san) (line was \(expectedStr)) — playing vs \(botProfile.shortName)."
+            showToast(
+                icon: "arrow.triangle.branch",
+                title: "Left Book · Played \(applied.san)",
+                subtitle: "Book move was \(expectedStr) — now playing vs \(botProfile.shortName) (\(botProfile.eloLabel)).",
+                tint: BrillyPalette.goldAmber,
+                showUndoAction: true,
+                durationSeconds: 5.5
+            )
         } else if inBook && matchedBook {
+            lastDeviationExpectedSan = nil
             let nextExpected = matchingBookNextSans(after: prevHistory + [applied.san])
             if nextExpected.isEmpty {
                 inBook = false
                 bookStatusTint = Color(hex: 0x22C55E)
-                bookStatusText = "Opening line complete! Now play out the middlegame vs \(botProfile.shortName)."
+                bookStatusText = "Opening line complete! Now playing vs \(botProfile.shortName) (\(botProfile.eloLabel))."
+                if board.outcome == .ongoing {
+                    showToast(
+                        icon: "checkmark.seal.fill",
+                        title: "Opening Line Complete!",
+                        subtitle: "Now playing out the position vs \(botProfile.shortName) (\(botProfile.eloLabel)).",
+                        tint: Color(hex: 0x22C55E),
+                        durationSeconds: 4.8
+                    )
+                }
             } else {
                 bookStatusTint = BrillyPalette.brillyTeal
                 bookStatusText = "In Book ✓ · \(applied.san) (Move \(board.fullmoveNumber))"
             }
+        } else {
+            lastDeviationExpectedSan = nil
         }
 
         appendMoveRecord(move: move, san: applied.san, wasBook: wasInBook, evalScore: nil)
 
+        if case .checkmate(let winner) = board.outcome, winner == userColor, wasInBook {
+            store.triggerCelebration(.brilliant)
+            showToast(
+                icon: "crown.fill",
+                title: "Trap Checkmate! (\(applied.san))",
+                subtitle: "You executed the entire opening line cleanly!",
+                tint: Color(hex: 0x22C55E),
+                durationSeconds: 5.0
+            )
+        }
+
         if !isGameOver {
-            triggerBotSparReply()
+            triggerBotSparReply(delayMs: justLeftBook ? 620 : 360)
         }
     }
 
-    private func triggerBotSparReply() {
+    private func triggerBotSparReply(delayMs: Int = 360) {
         guard !isGameOver && board.turn != userColor else { return }
         stopTasks()
         let gen = gameGeneration
@@ -726,20 +871,52 @@ struct OpeningSparView: View {
         let nnue = store.engine
         let swift = localSwiftEngine
         let selection = activeBookSelection
+        let expectedBookSans = inBook ? matchingBookNextSans(after: sanHist) : []
+        let preservedDeviationExpected = lastDeviationExpectedSan
 
         isThinking = true
         botTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(260))
+            try? await Task.sleep(for: .milliseconds(delayMs))
             guard !Task.isCancelled && self.gameGeneration == gen else { return }
 
-            // Use `guideOpponentOpening: true` so the bot ALWAYS follows the chosen course's opponent moves while in book!
+            // 1. While still in book, STRICTLY play the selected opening line (or course branch) all the way
+            //    to the very last move of the line (including 16-ply mating traps like Stafford 6.Bg5!).
+            if !expectedBookSans.isEmpty,
+               let chosenBookSan = expectedBookSans.randomElement(),
+               let bookMove = try? curBoard.parseSAN(chosenBookSan),
+               let applied = try? self.board.apply(bookMove) {
+                self.isThinking = false
+                let nextUserBook = self.matchingBookNextSans(after: sanHist + [applied.san])
+                if nextUserBook.isEmpty {
+                    self.inBook = false
+                    self.bookStatusTint = Color(hex: 0x22C55E)
+                    self.bookStatusText = "Line complete after \(applied.san)! Now playing vs \(bot.shortName) (\(bot.eloLabel))."
+                    if self.board.outcome == .ongoing {
+                        self.showToast(
+                            icon: "checkmark.seal.fill",
+                            title: "Opening Line Complete!",
+                            subtitle: "\(bot.shortName) played \(applied.san) — now playing regular \(bot.eloLabel) moves!",
+                            tint: Color(hex: 0x22C55E),
+                            durationSeconds: 4.8
+                        )
+                    }
+                } else {
+                    self.inBook = true
+                    self.bookStatusTint = BrillyPalette.brillyTeal
+                    self.bookStatusText = "In Book ✓ · \(bot.shortName) played \(applied.san) — your move!"
+                }
+                self.appendMoveRecord(move: bookMove, san: applied.san, wasBook: true, evalScore: nil)
+                return
+            }
+
+            // 2. Once the opening line is finished (or user deviated off-book), play regular engine moves at bot's Elo!
             let decision = await BotArenaEngine.chooseMove(
                 board: curBoard,
                 sanHistory: sanHist,
                 profile: bot,
                 openingSelection: .freePlay,
                 opponentOpeningSelection: selection,
-                guideOpponentOpening: true,
+                guideOpponentOpening: false,
                 courses: courses,
                 seenPositionCounts: seen,
                 nnueEngine: nnue,
@@ -753,30 +930,17 @@ struct OpeningSparView: View {
                 return
             }
 
-            let isBookReply: Bool = {
-                if case .openingBook = decision.source { return true }
-                return false
-            }()
-
             guard let applied = try? self.board.apply(decision.move) else { return }
-            let nextUserBook = self.matchingBookNextSans(after: sanHist + [applied.san])
-            if isBookReply {
-                self.inBook = true
-                self.bookStatusTint = BrillyPalette.brillyTeal
-                self.bookStatusText = nextUserBook.isEmpty
-                    ? "Line complete after \(applied.san)! Play out the position vs \(bot.shortName)."
-                    : "In Book ✓ · Bot played \(applied.san) — your move!"
-                if nextUserBook.isEmpty {
-                    self.inBook = false
-                    self.bookStatusTint = Color(hex: 0x22C55E)
-                }
+            self.inBook = false
+            self.bookStatusTint = BrillyPalette.goldAmber
+            if let expected = preservedDeviationExpected {
+                // Keep the book hint readable right after a deviation instead of overwriting it in 0.1s!
+                self.bookStatusText = "Off book (was \(expected)) · \(bot.shortName) played \(applied.san)"
             } else {
-                self.inBook = false
-                self.bookStatusTint = BrillyPalette.goldAmber
-                self.bookStatusText = "\(bot.shortName) played \(applied.san) · Out of book — play on!"
+                self.bookStatusText = "\(bot.shortName) (\(bot.eloLabel)) played \(applied.san) — your move!"
             }
 
-            self.appendMoveRecord(move: decision.move, san: applied.san, wasBook: isBookReply, evalScore: decision.evalScore)
+            self.appendMoveRecord(move: decision.move, san: applied.san, wasBook: false, evalScore: decision.evalScore)
         }
     }
 
@@ -831,9 +995,11 @@ struct OpeningSparView: View {
         }
     }
 
-    private func takebackSparMove() {
-        guard !moveHistory.isEmpty && !isThinking else { return }
+    private func takebackSparMove(allowWhileThinking: Bool = false) {
+        guard !moveHistory.isEmpty && (allowWhileThinking || !isThinking) else { return }
         stopTasks()
+        dismissToast()
+        lastDeviationExpectedSan = nil
         hintArrow = nil
         let step = (board.turn == userColor && moveHistory.count >= 2) ? 2 : 1
         let targetCount = max(0, moveHistory.count - step)
@@ -849,7 +1015,9 @@ struct OpeningSparView: View {
         liveScore = moveHistory.last(where: { $0.evalScore != nil })?.evalScore ?? ChessMath.buildEngineScore(cpWhite: 0)
         inBook = !matchingBookNextSans(after: moveHistory.map(\.san)).isEmpty
         bookStatusTint = BrillyPalette.brillyTeal
-        bookStatusText = "Took back move — your turn as \(userColor.displayName)."
+        bookStatusText = inBook
+            ? "Back in book ✓ — your turn as \(userColor.displayName)."
+            : "Took back move — your turn as \(userColor.displayName)."
         store.triggerHaptic(.move)
 
         if board.turn != userColor && !isGameOver {

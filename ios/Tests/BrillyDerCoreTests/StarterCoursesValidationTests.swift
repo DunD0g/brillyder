@@ -302,4 +302,43 @@ struct StarterCoursesValidationTests {
         #expect(blunderGrade.isMistakeOrWorse)
         #expect(blunderGrade.cpLoss >= 300)
     }
+
+    @Test("BotOpeningBookResolver guides full 16-ply Stafford 6.Bg5 Mate Trap all the way to checkmate")
+    func validateStaffordFullLineBookGuidance() throws {
+        let courses = try CourseRepository.loadStarterCourses()
+        let stafford = try #require(courses.first { $0.name.localizedCaseInsensitiveContains("Stafford") })
+        let trapLine = try #require(stafford.lines.first { $0.id == "stafford-bg5-mate-trap" })
+        #expect(trapLine.moves.count == 16)
+
+        var board = ChessBoard()
+        var played: [String] = []
+        let selection: BotOpeningSelection = .course(courseId: stafford.id, lineId: trapLine.id)
+
+        for (ply, expectedSan) in trapLine.moves.enumerated() {
+            if ply.isMultiple(of: 2) {
+                // White (bot) turn — must ALWAYS follow the full trap line through ply 14 (8. Ke2), never stopping at ply 8!
+                let nextBook = BotOpeningBookResolver.nextBookMove(
+                    board: board,
+                    sanHistory: played,
+                    selection: .freePlay,
+                    courses: courses,
+                    opponentSelection: selection,
+                    guideOpponentOpening: true
+                )
+                let match = try #require(nextBook, "Bot dropped out of Stafford trap line early at ply \(ply) (expected \(expectedSan))")
+                #expect(OpeningExplorerCoach.cleanSAN(match.san) == OpeningExplorerCoach.cleanSAN(expectedSan))
+                let applied = try board.apply(match.move)
+                played.append(applied.san)
+            } else {
+                // Black (user) plays the trap move
+                let applied = try board.apply(san: expectedSan)
+                played.append(applied.san)
+            }
+        }
+        if case .checkmate(let winner) = board.outcome {
+            #expect(winner == .black)
+        } else {
+            Issue.record("Expected Black checkmate after 8...Bg4#, got \(board.outcome)")
+        }
+    }
 }
