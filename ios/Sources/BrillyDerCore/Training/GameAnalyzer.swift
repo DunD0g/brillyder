@@ -660,7 +660,7 @@ public enum GameAnalyzer {
         var perfElos: [Int] = []
 
         func recordRating(from g: GameRecord, color: PieceColor) {
-            guard let rating = (color == .white ? g.white.rating : g.black.rating), rating > 0 else { return }
+            guard let rating = g.postGameRating(for: color), rating > 0 else { return }
             let speedKey = g.speed.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             let label = speedKey.isEmpty ? "Rated" : speedKey.capitalized
             let isLive = (g.source == .lichess || g.source == .chesscom)

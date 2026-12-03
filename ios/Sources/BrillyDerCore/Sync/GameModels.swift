@@ -10,6 +10,16 @@ public struct PlayerInfo: Codable, Hashable, Sendable {
         self.rating = rating
         self.ratingDiff = ratingDiff
     }
+
+    /// Post-game Elo rating: on Lichess `rating` is pre-game and `ratingDiff` is the delta;
+    /// on Chess.com `rating` is already post-game (`ratingDiff == nil`).
+    public var postGameRating: Int? {
+        guard let rating, rating > 0 else { return nil }
+        if let ratingDiff {
+            return max(100, rating + ratingDiff)
+        }
+        return rating
+    }
 }
 
 public enum GameSource: String, Codable, Hashable, Sendable, CaseIterable {
@@ -94,6 +104,28 @@ public struct GameRecord: Codable, Hashable, Sendable, Identifiable {
 
     public var isCustomFenGame: Bool {
         id.hasPrefix("fen_") || perf == "custom"
+    }
+
+    /// Returns the player's post-game Elo rating after this match finishes.
+    /// Lichess games store pre-game `rating` plus `ratingDiff` (or `[WhiteRatingDiff]`/`[BlackRatingDiff]` in PGN),
+    /// whereas Chess.com games already report the post-game rating directly.
+    public func postGameRating(for color: PieceColor) -> Int? {
+        let player = color == .white ? white : black
+        guard let base = player.rating, base > 0 else { return nil }
+        if let diff = player.ratingDiff {
+            return max(100, base + diff)
+        }
+        let headerKey = color == .white ? "[WhiteRatingDiff \"" : "[BlackRatingDiff \""
+        if let range = pgn.range(of: headerKey) {
+            let tail = pgn[range.upperBound...]
+            if let endQuote = tail.firstIndex(of: "\"") {
+                let rawDiff = tail[..<endQuote].trimmingCharacters(in: .whitespacesAndNewlines)
+                if let parsedDiff = Int(rawDiff) {
+                    return max(100, base + parsedDiff)
+                }
+            }
+        }
+        return base
     }
 
     public func resolvedUserColor(handles: [String]) -> PieceColor? {

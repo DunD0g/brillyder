@@ -249,4 +249,51 @@ struct FSRSAndBackupTests {
         let pull = await service.pull()
         #expect(pull.availability == availability)
     }
+
+    @Test("GameRecord.postGameRating applies Lichess ratingDiff and PGN RatingDiff headers without altering Chess.com ratings")
+    func postGameRatingAppliesRatingDiff() {
+        let lichessGame = GameRecord(
+            id: "li-1",
+            source: .lichess,
+            speed: "rapid",
+            createdAt: 1_700_000_000_000,
+            resultString: "1-0",
+            timeControlLabel: "10+0",
+            pgn: "1. e4 e5",
+            openingName: "Open Game",
+            white: PlayerInfo(name: "Hero", rating: 1370, ratingDiff: 9),
+            black: PlayerInfo(name: "Opp", rating: 1385, ratingDiff: -9)
+        )
+        #expect(lichessGame.postGameRating(for: .white) == 1379)
+        #expect(lichessGame.postGameRating(for: .black) == 1376)
+
+        let pgnDiffGame = GameRecord(
+            id: "pgn-1",
+            source: .pgn,
+            speed: "blitz",
+            createdAt: 1_700_000_000_000,
+            resultString: "1-0",
+            timeControlLabel: "5+0",
+            pgn: "[WhiteRatingDiff \"+11\"]\n[BlackRatingDiff \"-11\"]\n\n1. e4 e5",
+            openingName: "Open Game",
+            white: PlayerInfo(name: "Hero", rating: 1200, ratingDiff: nil),
+            black: PlayerInfo(name: "Opp", rating: 1210, ratingDiff: nil)
+        )
+        #expect(pgnDiffGame.postGameRating(for: .white) == 1211)
+        #expect(pgnDiffGame.postGameRating(for: .black) == 1199)
+
+        let chessComGame = GameRecord(
+            id: "cc-1",
+            source: .chesscom,
+            speed: "rapid",
+            createdAt: 1_700_000_000_000,
+            resultString: "1-0",
+            timeControlLabel: "10+0",
+            pgn: "1. d4 d5",
+            openingName: "Queen's Pawn Game",
+            white: PlayerInfo(name: "Hero", rating: 1412, ratingDiff: nil),
+            black: PlayerInfo(name: "Opp", rating: 1400, ratingDiff: nil)
+        )
+        #expect(chessComGame.postGameRating(for: .white) == 1412)
+    }
 }

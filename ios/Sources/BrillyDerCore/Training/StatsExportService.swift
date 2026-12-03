@@ -373,7 +373,7 @@ public enum StatsExportService {
         let primaryTc = tcCounts.max(by: { $0.value < $1.value })?.key ?? "rapid"
         let ratingsDict = Dictionary(uniqueKeysWithValues: input.snapshot.currentRatings.map { ($0.speed.lowercased(), $0.rating) })
         let primaryRating = input.snapshot.currentRatings.first?.rating
-            ?? userGames.first.flatMap { $0.color == .white ? $0.ag.game.white.rating : $0.ag.game.black.rating }
+            ?? userGames.first.flatMap { $0.ag.game.postGameRating(for: $0.color) }
 
         let displayHandles: [String] = options.anonymizeNames
             ? ["Player"]
@@ -652,7 +652,7 @@ public enum StatsExportService {
                 }
                 accSum += (color == .white ? ag.whiteSummary : ag.blackSummary).accuracy
                 if latestRating == nil {
-                    latestRating = (color == .white ? ag.game.white.rating : ag.game.black.rating)
+                    latestRating = ag.game.postGameRating(for: color)
                 }
             }
             let scored = max(1, w + d + l)
