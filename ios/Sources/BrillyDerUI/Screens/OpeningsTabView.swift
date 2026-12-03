@@ -735,6 +735,7 @@ private struct CourseDetailSheet: View {
     enum CourseTab: String, CaseIterable {
         case lines = "Lines"
         case walkthrough = "Walk"
+        case explore = "Explore"
         case drill = "Drill"
         case spar = "Spar"
         case counters = "Counters"
@@ -748,6 +749,8 @@ private struct CourseDetailSheet: View {
     @State private var activeTab: CourseTab = .lines
     @State private var walkLayout: WalkLayout = .line
     @State private var selectedLineIndex: Int = 0
+    @State private var exploreSeedMoves: [String]? = nil
+    @State private var exploreSeedOrientation: PieceColor? = nil
     @State private var selectedCounterIndex: Int = 0
     @State private var counterStep: Int = 0
     @State private var hasInitializedCounterStep: Bool = false
@@ -797,8 +800,8 @@ private struct CourseDetailSheet: View {
 
                 ScrollView {
                     VStack(spacing: 12) {
-                        if BrillyLayoutMetrics.isCompactWidth {
-                            HStack(spacing: 4) {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
                                 ForEach(CourseTab.allCases, id: \.self) { t in
                                     let sel = activeTab == t
                                     let label = (t == .walkthrough && store.experienceMode == .simple) ? "Learn" : t.rawValue
@@ -808,30 +811,28 @@ private struct CourseDetailSheet: View {
                                         }
                                         store.triggerHaptic(.move)
                                     } label: {
-                                        Text(label)
-                                            .font(.caption2.weight(.bold))
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.75)
-                                            .foregroundStyle(sel ? BrillyPalette.voidBg : BrillyPalette.inkPrimary)
-                                            .frame(maxWidth: .infinity)
-                                            .padding(.horizontal, 4)
-                                            .padding(.vertical, 7)
-                                            .background(
-                                                Capsule().fill(sel ? BrillyPalette.brillyTeal : Color.white.opacity(0.08))
-                                            )
-                                            .contentShape(Capsule())
+                                        HStack(spacing: 4) {
+                                            if t == .explore {
+                                                Image(systemName: "arrow.triangle.branch")
+                                                    .font(.system(size: 10, weight: .bold))
+                                            }
+                                            Text(label)
+                                                .font(.caption.weight(.bold))
+                                                .lineLimit(1)
+                                        }
+                                        .foregroundStyle(sel ? BrillyPalette.voidBg : BrillyPalette.inkPrimary)
+                                        .padding(.horizontal, BrillyLayoutMetrics.isCompactWidth ? 10 : 12)
+                                        .padding(.vertical, 8)
+                                        .background(
+                                            Capsule().fill(sel ? BrillyPalette.brillyTeal : Color.white.opacity(0.08))
+                                        )
+                                        .contentShape(Capsule())
                                     }
                                     .buttonStyle(.plain)
                                 }
                             }
-                        } else {
-                            Picker("Mode", selection: $activeTab) {
-                                ForEach(CourseTab.allCases, id: \.self) { t in
-                                    Text((t == .walkthrough && store.experienceMode == .simple) ? "Learn" : t.rawValue).tag(t)
-                                }
-                            }
-                            .pickerStyle(.segmented)
                         }
+                        .brillyHorizontalScrollFade()
 
                         Group {
                             switch activeTab {
@@ -839,6 +840,15 @@ private struct CourseDetailSheet: View {
                                 linesHubView
                             case .walkthrough:
                                 walkthroughView
+                            case .explore:
+                                OpeningExploreView(
+                                    course: course,
+                                    selectedLineIndex: $selectedLineIndex,
+                                    seedMoves: $exploreSeedMoves,
+                                    seedOrientation: $exploreSeedOrientation,
+                                    isActiveTab: activeTab == .explore,
+                                    recallProvider: { lineRecallStats($0) }
+                                )
                             case .drill:
                                 drillView
                             case .spar:
@@ -1128,54 +1138,75 @@ private struct CourseDetailSheet: View {
                             .tint(stats.recallPct >= 80 ? Color(hex: 0x22C55E) : BrillyPalette.brillyTeal)
                     }
 
-                    // 3 crisp 1-tap launch pills: Walk | Drill | Spar Bot
-                    HStack(spacing: 8) {
-                        Button {
-                            selectedLineIndex = idx
-                            walkStep = 0
-                            activeTab = .walkthrough
-                            store.triggerHaptic(.move)
-                        } label: {
-                            Label(store.experienceMode == .simple ? "Learn" : "Walk", systemImage: store.experienceMode == .simple ? "book.pages" : "figure.walk")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(BrillyPalette.inkPrimary)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
-                                .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.inkSecondary)
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(BrillyPressScaleStyle())
+                    // 2x2 crisp 1-tap launch pills: Walk | Explore & Coach / Drill | Spar Bot
+                    VStack(spacing: 7) {
+                        HStack(spacing: 8) {
+                            Button {
+                                selectedLineIndex = idx
+                                walkStep = 0
+                                activeTab = .walkthrough
+                                store.triggerHaptic(.move)
+                            } label: {
+                                Label(store.experienceMode == .simple ? "Learn" : "Walk", systemImage: store.experienceMode == .simple ? "book.pages" : "figure.walk")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(BrillyPalette.inkPrimary)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 8)
+                                    .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.inkSecondary)
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(BrillyPressScaleStyle())
 
-                        Button {
-                            selectedLineIndex = idx
-                            activeTab = .drill
-                            prepareDrill()
-                            store.triggerHaptic(.move)
-                        } label: {
-                            Label("Drill", systemImage: "bolt.fill")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(BrillyPalette.voidBg)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
-                                .background(Capsule().fill(BrillyPalette.brillyTeal))
-                                .contentShape(Capsule())
+                            Button {
+                                selectedLineIndex = idx
+                                exploreSeedMoves = line.moves
+                                exploreSeedOrientation = course.side.pieceColor
+                                activeTab = .explore
+                                store.triggerHaptic(.move)
+                            } label: {
+                                Label("Explore Line", systemImage: "arrow.triangle.branch")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(BrillyPalette.brillyTeal)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 8)
+                                    .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.brillyTeal)
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(BrillyPressScaleStyle())
                         }
-                        .buttonStyle(BrillyPressScaleStyle())
 
-                        Button {
-                            selectedLineIndex = idx
-                            activeTab = .spar
-                            store.triggerHaptic(.move)
-                        } label: {
-                            Label("Spar Bot", systemImage: "cpu.fill")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(BrillyPalette.warpPurpleText)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
-                                .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.warpPurple)
-                                .contentShape(Capsule())
+                        HStack(spacing: 8) {
+                            Button {
+                                selectedLineIndex = idx
+                                activeTab = .drill
+                                prepareDrill()
+                                store.triggerHaptic(.move)
+                            } label: {
+                                Label("Drill", systemImage: "bolt.fill")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(BrillyPalette.voidBg)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 8)
+                                    .background(Capsule().fill(BrillyPalette.brillyTeal))
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(BrillyPressScaleStyle())
+
+                            Button {
+                                selectedLineIndex = idx
+                                activeTab = .spar
+                                store.triggerHaptic(.move)
+                            } label: {
+                                Label("Spar Bot", systemImage: "cpu.fill")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(BrillyPalette.warpPurpleText)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 8)
+                                    .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.warpPurple)
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(BrillyPressScaleStyle())
                         }
-                        .buttonStyle(BrillyPressScaleStyle())
                     }
                 }
                 .padding(14)
@@ -1348,6 +1379,22 @@ private struct CourseDetailSheet: View {
                 }
                 .padding(14)
                 .brillySurface(store.surfaceStyle, cornerRadius: 18, tint: BrillyPalette.goldAmber)
+
+                Button {
+                    exploreSeedMoves = Array(active.moves.prefix(clampedStep))
+                    exploreSeedOrientation = counterSide
+                    activeTab = .explore
+                    store.triggerHaptic(.move)
+                } label: {
+                    Label("Explore & Coach This Counter (\(counterSideName))", systemImage: "arrow.triangle.branch")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(BrillyPalette.voidBg)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Capsule().fill(BrillyPalette.goldAmber))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(BrillyPressScaleStyle())
             }
         }
         .onAppear {
@@ -1505,12 +1552,15 @@ private struct CourseDetailSheet: View {
                 .padding(14)
                 .brillySurface(store.surfaceStyle, cornerRadius: 18)
 
-                HStack(spacing: 8) {
+                VStack(spacing: 8) {
                     Button {
-                        store.unlockLine(courseId: course.id, lineId: line.id)
-                        activeTab = .drill
+                        isAutoPlaying = false
+                        exploreSeedMoves = Array(line.moves.prefix(clampedStep))
+                        exploreSeedOrientation = course.side.pieceColor
+                        activeTab = .explore
+                        store.triggerHaptic(.move)
                     } label: {
-                        Label("Drill Line", systemImage: "bolt.fill")
+                        Label("Explore & Coach from Move \(max(1, (clampedStep + 1) / 2))", systemImage: "arrow.triangle.branch")
                             .font(.subheadline.weight(.bold))
                             .foregroundStyle(BrillyPalette.voidBg)
                             .frame(maxWidth: .infinity)
@@ -1520,19 +1570,35 @@ private struct CourseDetailSheet: View {
                     }
                     .buttonStyle(BrillyPressScaleStyle())
 
-                    Button {
-                        activeTab = .spar
-                        store.triggerHaptic(.move)
-                    } label: {
-                        Label("Spar vs Bot", systemImage: "cpu.fill")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(BrillyPalette.warpPurpleText)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.warpPurple)
-                            .contentShape(Capsule())
+                    HStack(spacing: 8) {
+                        Button {
+                            store.unlockLine(courseId: course.id, lineId: line.id)
+                            activeTab = .drill
+                        } label: {
+                            Label("Drill Line", systemImage: "bolt.fill")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(BrillyPalette.inkPrimary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.brillyTeal)
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(BrillyPressScaleStyle())
+
+                        Button {
+                            activeTab = .spar
+                            store.triggerHaptic(.move)
+                        } label: {
+                            Label("Spar vs Bot", systemImage: "cpu.fill")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(BrillyPalette.warpPurpleText)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .brillyGlassPill(store.surfaceStyle, tint: BrillyPalette.warpPurple)
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(BrillyPressScaleStyle())
                     }
-                    .buttonStyle(BrillyPressScaleStyle())
                 }
             }
         } else {

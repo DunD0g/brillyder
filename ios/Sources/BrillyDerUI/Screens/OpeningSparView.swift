@@ -874,18 +874,17 @@ struct OpeningSparView: View {
             }
         }
 
-        // 2. Otherwise run fast local engine hint
+        // 2. Otherwise run strong Renegade NNUE / Cloud SF16 engine hint
         let fen = board.fen
-        let swift = localSwiftEngine
-        bookStatusText = "Calculating engine hint…"
+        bookStatusText = "Calculating NNUE hint…"
         hintTask = Task { @MainActor in
-            if let ev = try? await swift.analyze(fen: fen, depth: 5, multiPV: 1, maxTimeMs: 300),
+            if let snap = await store.computeExploreHintEval(fen: fen, multiPV: 1),
                !Task.isCancelled,
-               let m = ChessMove(uci: ev.bestMoveUci) {
+               let m = ChessMove(uci: snap.eval.bestMoveUci) {
                 let san = ChessMath.uciLineToSAN(fen: fen, uciMoves: [m.uci], maxMoves: 1).first ?? m.uci
                 hintArrow = BoardArrow(from: m.from.algebraic, to: m.to.algebraic, color: .best)
                 bookStatusTint = BrillyPalette.goldAmber
-                bookStatusText = "Engine Hint: Consider \(san) (\(ev.score.display))"
+                bookStatusText = "\(snap.badgeLabel) Hint: Consider \(san) (\(snap.eval.score.display))"
                 store.triggerHaptic(.move)
             }
         }

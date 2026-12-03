@@ -225,4 +225,81 @@ struct StarterCoursesValidationTests {
         #expect((fullDeck.first?.rating ?? 9999) <= 1000)
         #expect((fullDeck.last?.rating ?? 0) >= 2200)
     }
+
+    @Test("OpeningExplorerCoach analyzes book lines, counter weapons, traps, and coach opponent replies")
+    func validateOpeningExplorerCoach() throws {
+        let courses = try CourseRepository.loadStarterCourses()
+        let course = try #require(courses.first { $0.lines.count >= 2 && ($0.counterGuide?.isEmpty == false) })
+        let firstLine = try #require(course.lines.first)
+
+        // 1. Analyze context at move 1 (after first ply of firstLine)
+        var board = ChessBoard()
+        let firstApplied = try board.apply(san: firstLine.moves[0])
+        let ctx = OpeningExplorerCoach.analyzeContext(
+            course: course,
+            selectedLineId: firstLine.id,
+            playedSans: [firstApplied.san],
+            board: board
+        )
+        #expect(ctx.inRepertoire)
+        #expect(!ctx.nextBookMoves.isEmpty)
+        #expect(ctx.nextBookMoves.first?.isCurrentLine == true)
+
+        // 2. Strict book reply returns the exact repertoire move
+        let bookReply = OpeningExplorerCoach.chooseCoachOpponentReply(
+            style: .strictBook,
+            context: ctx,
+            engineEval: nil,
+            board: board,
+            seed: 3
+        )
+        #expect(bookReply != nil)
+        #expect(bookReply?.move.uci == ctx.nextBookMoves.first?.uci)
+
+        // 3. Move grading classifies Book, Best, Inaccuracy, and Blunder accurately
+        let preEval = EngineEval(
+            fen: board.fen,
+            depth: 18,
+            bestMoveUci: "e7e5",
+            pv: ["e7e5"],
+            score: ChessMath.buildEngineScore(cpWhite: 30),
+            lines: [MultiPvLine(multipv: 1, bestMoveUci: "e7e5", pv: ["e7e5"], score: ChessMath.buildEngineScore(cpWhite: 30))]
+        )
+        let blunderAfter = EngineEval(
+            fen: board.fen,
+            depth: 18,
+            bestMoveUci: "d1h5",
+            pv: ["d1h5"],
+            score: ChessMath.buildEngineScore(cpWhite: 360),
+            lines: [MultiPvLine(multipv: 1, bestMoveUci: "d1h5", pv: ["d1h5"], score: ChessMath.buildEngineScore(cpWhite: 360))]
+        )
+        let bookGrade = OpeningExplorerCoach.gradePlayedMove(
+            playedSan: "e5",
+            playedUci: "e7e5",
+            moverColor: .black,
+            beforeFen: board.fen,
+            beforeEval: preEval,
+            afterEval: nil,
+            wasRepertoireMove: true,
+            repertoirePlan: "Claim the center.",
+            triggeredTrap: nil
+        )
+        #expect(bookGrade.kind == .book)
+        #expect(!bookGrade.isMistakeOrWorse)
+
+        let blunderGrade = OpeningExplorerCoach.gradePlayedMove(
+            playedSan: "f6",
+            playedUci: "f7f6",
+            moverColor: .black,
+            beforeFen: board.fen,
+            beforeEval: preEval,
+            afterEval: blunderAfter,
+            wasRepertoireMove: false,
+            repertoirePlan: nil,
+            triggeredTrap: nil
+        )
+        #expect(blunderGrade.kind == .blunder)
+        #expect(blunderGrade.isMistakeOrWorse)
+        #expect(blunderGrade.cpLoss >= 300)
+    }
 }

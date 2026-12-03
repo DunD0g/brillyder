@@ -2841,10 +2841,116 @@ public final class BrillyAppStore {
         }
     }
 
-    // MARK: - Bot Engine Helper
+    // MARK: - Super-Engine Explore, Hints & Bot Helpers
 
-    public func computeBotReply(fen: String, depth: Int = 4) async -> ChessMove? {
-        guard let eval = try? await interactiveEngine.analyze(fen: fen, depth: depth, multiPV: 1, maxTimeMs: 350),
+    /// Progressive, cancellation-safe Explore evaluator:
+    /// 1) Probes Lichess Cloud Stockfish 16 in parallel (instant Depth 30–50+ in openings & middlegames).
+    /// 2) Runs fast Renegade NNUE (~3300+ Elo) Depth 12 pass (~250ms), then automatically refines to Depth 18 (~1.5s)
+    ///    or Depth 22 (~3.4s) when `deepBoost` is tapped.
+    /// 3) Never blocks or interrupts active single/batch Game Review (falls back cleanly when busy).
+    public func evaluateExplorePosition(
+        fen: String,
+        multiPV: Int = 3,
+        deepBoost: Bool = false,
+        onUpdate: @escaping @MainActor (ExploreEvalSnapshot) -> Void
+    ) async {
+        let clampedPV = max(1, min(3, multiPV))
+        let nnueBusy = isAnalyzing || isBatchAnalyzing
+        let nnue = self.engine
+        let fallback = self.interactiveEngine
+
+        // Kick off Lichess Cloud SF16 probe concurrently (free, zero-auth, instant in openings!)
+        let cloudTask = Task<EngineEval?, Never> {
+            if case .hit(let ev) = await LichessCloudEvalClient.probe(fen: fen, multiPV: clampedPV) {
+                return ev
+            }
+            return nil
+        }
+        defer { cloudTask.cancel() }
+
+        var bestDeliveredDepth = 0
+        var deliveredCloud = false
+
+        if !nnueBusy {
+            // Stage 1: Instant Renegade NNUE pass (Depth 12 / ~280ms)
+            let fastDepth = deepBoost ? 16 : 12
+            let fastTimeMs = deepBoost ? 450 : 280
+            if let fastEv = try? await nnue.analyze(fen: fen, depth: fastDepth, multiPV: clampedPV, maxTimeMs: fastTimeMs) {
+                guard !Task.isCancelled else { return }
+                bestDeliveredDepth = fastEv.depth
+                onUpdate(ExploreEvalSnapshot(eval: fastEv, source: .renegadeNNUE, isRefining: true))
+            }
+
+            // Check if Cloud SF16 already returned a deeper result!
+            if let cloudEv = await cloudTask.value {
+                guard !Task.isCancelled else { return }
+                if cloudEv.depth >= bestDeliveredDepth {
+                    bestDeliveredDepth = cloudEv.depth
+                    deliveredCloud = true
+                    onUpdate(ExploreEvalSnapshot(eval: cloudEv, source: .cloudSF16, isRefining: false))
+                }
+            }
+
+            // Stage 2: Deep Renegade NNUE refinement (Depth 18 / 1.55s, or Depth 22 / 3.4s on Deep Boost)
+            guard !Task.isCancelled else { return }
+            let targetDepth = deepBoost ? 22 : 18
+            let targetTimeMs = deepBoost ? 3400 : 1550
+            if !deliveredCloud || (deepBoost && bestDeliveredDepth < targetDepth) {
+                if let deepEv = try? await nnue.analyze(fen: fen, depth: targetDepth, multiPV: clampedPV, maxTimeMs: targetTimeMs) {
+                    guard !Task.isCancelled else { return }
+                    if deepEv.depth >= bestDeliveredDepth || !deliveredCloud {
+                        onUpdate(ExploreEvalSnapshot(eval: deepEv, source: .renegadeNNUE, isRefining: false))
+                    }
+                } else if !Task.isCancelled, !deliveredCloud, let ev = try? await fallback.analyze(fen: fen, depth: 6, multiPV: clampedPV, maxTimeMs: 450) {
+                    onUpdate(ExploreEvalSnapshot(eval: ev, source: .localFallback, isRefining: false))
+                }
+            }
+        } else {
+            // Renegade is busy running a full game/batch review — use Cloud SF16 + stronger pure-Swift fallback
+            if let cloudEv = await cloudTask.value {
+                guard !Task.isCancelled else { return }
+                onUpdate(ExploreEvalSnapshot(eval: cloudEv, source: .cloudSF16, isRefining: false))
+                return
+            }
+            guard !Task.isCancelled else { return }
+            if let ev = try? await fallback.analyze(fen: fen, depth: 7, multiPV: clampedPV, maxTimeMs: 650) {
+                guard !Task.isCancelled else { return }
+                onUpdate(ExploreEvalSnapshot(eval: ev, source: .localFallback, isRefining: false))
+            }
+        }
+    }
+
+    /// Single-shot strong NNUE (or Cloud SF16) evaluation for Hints and Coach vs Lines replies.
+    public func computeExploreHintEval(fen: String, multiPV: Int = 3) async -> ExploreEvalSnapshot? {
+        let clampedPV = max(1, min(3, multiPV))
+        if case .hit(let cloudEv) = await LichessCloudEvalClient.probe(fen: fen, multiPV: clampedPV),
+           !Task.isCancelled {
+            return ExploreEvalSnapshot(eval: cloudEv, source: .cloudSF16, isRefining: false)
+        }
+        guard !Task.isCancelled else { return nil }
+        if !isAnalyzing && !isBatchAnalyzing,
+           let ev = try? await engine.analyze(fen: fen, depth: 14, multiPV: clampedPV, maxTimeMs: 480),
+           !Task.isCancelled {
+            return ExploreEvalSnapshot(eval: ev, source: .renegadeNNUE, isRefining: false)
+        }
+        guard !Task.isCancelled else { return nil }
+        if let ev = try? await interactiveEngine.analyze(fen: fen, depth: 6, multiPV: clampedPV, maxTimeMs: 450),
+           !Task.isCancelled {
+            return ExploreEvalSnapshot(eval: ev, source: .localFallback, isRefining: false)
+        }
+        return nil
+    }
+
+    public func computeBotReply(fen: String, depth: Int = 14, strongNNUE: Bool = true) async -> ChessMove? {
+        if strongNNUE && !isAnalyzing && !isBatchAnalyzing {
+            if let ev = try? await engine.analyze(fen: fen, depth: max(12, depth), multiPV: 1, maxTimeMs: 580),
+               !Task.isCancelled,
+               let move = ChessMove(uci: ev.bestMoveUci) {
+                return move
+            }
+        }
+        guard let eval = try? await interactiveEngine.analyze(fen: fen, depth: min(7, max(4, depth)), multiPV: 1, maxTimeMs: 450),
+              !Task.isCancelled,
               let move = ChessMove(uci: eval.bestMoveUci) else {
             return nil
         }

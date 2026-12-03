@@ -22,6 +22,9 @@ public struct AnalyzeTabView: View {
     @State private var sandboxHistory: [(fen: String, move: (Square, Square)?)] = []
     @State private var sandboxCursor: Int = 0
     @State private var sandboxEval: EngineEval? = nil
+    @State private var sandboxEvalSource: ExploreEngineSource = .renegadeNNUE
+    @State private var sandboxIsRefining: Bool = false
+    @State private var sandboxMoveFeedback: ExploreMoveFeedback? = nil
     @State private var botThinking: Bool = false
     @State private var botStatusNotice: String? = nil
     @State private var botTask: Task<Void, Never>? = nil
@@ -493,6 +496,8 @@ public struct AnalyzeTabView: View {
                         sandboxHistory = []
                         sandboxCursor = 0
                         sandboxEval = nil
+                        sandboxMoveFeedback = nil
+                        sandboxIsRefining = false
                         botStatusNotice = nil
                         store.activeSandboxFen = nil
                     } label: {
@@ -601,13 +606,66 @@ public struct AnalyzeTabView: View {
                         .foregroundStyle(BrillyPalette.goldAmber)
                 }
 
+                if let fb = sandboxMoveFeedback {
+                    let fbTint: Color = {
+                        switch fb.kind {
+                        case .book, .best: return BrillyPalette.brillyTeal
+                        case .good: return Color(hex: 0x22C55E)
+                        case .inaccuracy: return BrillyPalette.goldAmber
+                        case .mistake, .blunder, .trap: return BrillyPalette.blunderRose
+                        }
+                    }()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(fb.headline)
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(fbTint)
+                        Text(fb.detail)
+                            .font(.caption2)
+                            .foregroundStyle(BrillyPalette.inkSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .brillySurface(store.surfaceStyle, cornerRadius: 14, tint: fbTint)
+                }
+
                 if let ev = sandboxEval {
+                    let sourceTint = sandboxEvalSource == .cloudSF16 ? BrillyPalette.warpPurpleText : BrillyPalette.brillyTeal
                     VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("Live Local Eval (Depth \(ev.depth)) · \(ev.score.display)")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(BrillyPalette.brillyTeal)
-                            Spacer()
+                        HStack(spacing: 8) {
+                            HStack(spacing: 5) {
+                                Text("\(sandboxEvalSource.rawValue) · D\(ev.depth)")
+                                    .font(.caption2.monospacedDigit().weight(.black))
+                                    .foregroundStyle(BrillyPalette.voidBg)
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 3)
+                                    .background(Capsule().fill(sourceTint))
+
+                                Text(ev.score.display)
+                                    .font(.caption.monospacedDigit().weight(.bold))
+                                    .foregroundStyle(BrillyPalette.inkPrimary)
+
+                                if sandboxIsRefining {
+                                    ProgressView()
+                                        .controlSize(.mini)
+                                        .tint(BrillyPalette.brillyTeal)
+                                }
+                            }
+                            Spacer(minLength: 4)
+                            Button {
+                                evaluateSandbox(fen: sandboxBoard.fen, deepBoost: true)
+                                store.triggerHaptic(.move)
+                            } label: {
+                                Label("D22", systemImage: "sparkles")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(BrillyPalette.warpPurpleText)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                                    .background(Capsule().fill(BrillyPalette.warpPurple.opacity(0.18)))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(sandboxIsRefining)
+
                             Button {
                                 copyText(sandboxBoard.fen, label: "FEN copied!")
                             } label: {
@@ -618,7 +676,7 @@ public struct AnalyzeTabView: View {
                             .buttonStyle(.plain)
                         }
                         ForEach(Array(ev.lines.prefix(3).enumerated()), id: \.offset) { idx, line in
-                            let pv = ChessMath.uciLineToSAN(fen: sandboxBoard.fen, uciMoves: line.pv, maxMoves: 5)
+                            let pv = ChessMath.uciLineToSAN(fen: sandboxBoard.fen, uciMoves: line.pv, maxMoves: 6)
                             Button {
                                 if let firstUci = line.pv.first, let move = ChessMove(uci: firstUci) {
                                     applyExploreMove(move, triggerBotIfActive: true)
@@ -631,7 +689,7 @@ public struct AnalyzeTabView: View {
                                     Text(line.score.display)
                                         .font(.caption.monospacedDigit().weight(.bold))
                                         .foregroundStyle(BrillyPalette.inkPrimary)
-                                        .frame(width: 44, alignment: .leading)
+                                        .frame(width: 48, alignment: .leading)
                                     Text(pv.joined(separator: " "))
                                         .font(.caption.monospaced())
                                         .foregroundStyle(BrillyPalette.inkSecondary)
@@ -643,11 +701,23 @@ public struct AnalyzeTabView: View {
                             }
                             .buttonStyle(.plain)
                         }
-                        Text("Tap any engine line to play its move on the board.")
+                        Text("Tap any engine line to play it · Powered by ~3300 NNUE + Cloud SF16.")
                             .font(.caption2)
                             .foregroundStyle(BrillyPalette.inkSecondary.opacity(0.8))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(14)
+                    .brillySurface(store.surfaceStyle, cornerRadius: 16)
+                } else {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(BrillyPalette.brillyTeal)
+                        Text("Evaluating with Renegade NNUE + Cloud SF16…")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(BrillyPalette.inkSecondary)
+                        Spacer()
+                    }
                     .padding(14)
                     .brillySurface(store.surfaceStyle, cornerRadius: 16)
                 }
@@ -676,16 +746,23 @@ public struct AnalyzeTabView: View {
     }
 
     private func applyExploreMove(_ move: ChessMove, triggerBotIfActive: Bool) {
-        guard (try? sandboxBoard.apply(move)) != nil else { return }
+        let beforeFen = sandboxBoard.fen
+        let moverColor = sandboxBoard.turn
+        let beforeEval = sandboxEval
+        guard let applied = try? sandboxBoard.apply(move) else { return }
         // Truncate any redo branch when playing a new variation move
         if sandboxCursor + 1 < sandboxHistory.count {
             sandboxHistory = Array(sandboxHistory.prefix(sandboxCursor + 1))
         }
         sandboxHistory.append((fen: sandboxBoard.fen, move: (move.from, move.to)))
         sandboxCursor = sandboxHistory.count - 1
+        sandboxMoveFeedback = nil
         store.triggerHaptic(.move)
         updateSandboxOutcomeNotice()
-        evaluateSandbox(fen: sandboxBoard.fen)
+        let gradingContext: (san: String, uci: String, color: PieceColor, beforeFen: String, beforeEval: EngineEval?)? = triggerBotIfActive
+            ? (applied.san, applied.move.uci, moverColor, beforeFen, beforeEval)
+            : nil
+        evaluateSandbox(fen: sandboxBoard.fen, deepBoost: false, gradeMove: gradingContext)
         if triggerBotIfActive && botActive && sandboxBoard.outcome == .ongoing {
             triggerBotReply()
         }
@@ -697,6 +774,7 @@ public struct AnalyzeTabView: View {
         cancelLiveTasks()
         sandboxBoard = b
         sandboxCursor = index
+        sandboxMoveFeedback = nil
         store.triggerHaptic(.move)
         updateSandboxOutcomeNotice()
         evaluateSandbox(fen: b.fen)
@@ -1642,23 +1720,51 @@ public struct AnalyzeTabView: View {
         }
     }
 
-    private func evaluateSandbox(fen: String) {
+    private func evaluateSandbox(
+        fen: String,
+        deepBoost: Bool = false,
+        gradeMove: (san: String, uci: String, color: PieceColor, beforeFen: String, beforeEval: EngineEval?)? = nil
+    ) {
         evalTask?.cancel()
         evalGeneration &+= 1
         let gen = evalGeneration
-        let engine = store.interactiveEngine
-        evalTask = Task {
-            if let ev = try? await engine.analyze(fen: fen, depth: 5, multiPV: 3, maxTimeMs: 350),
-               !Task.isCancelled, self.evalGeneration == gen {
-                self.sandboxEval = ev
-            }
-            if SyzygyClient.isEligible(fen: fen) {
-                let res = await SyzygyClient.shared.probe(fen: fen)
-                if !Task.isCancelled && self.evalGeneration == gen {
-                    self.syzygyResult = res
-                    self.syzygyFen = fen
+        sandboxIsRefining = true
+        evalTask = Task { @MainActor in
+            defer {
+                if self.evalGeneration == gen {
+                    self.sandboxIsRefining = false
                 }
-            } else if self.evalGeneration == gen {
+            }
+            async let syzygyCheck: SyzygyProbeResult? = SyzygyClient.isEligible(fen: fen)
+                ? await SyzygyClient.shared.probe(fen: fen)
+                : nil
+
+            await store.evaluateExplorePosition(fen: fen, multiPV: 3, deepBoost: deepBoost) { snapshot in
+                guard !Task.isCancelled, self.evalGeneration == gen else { return }
+                self.sandboxEval = snapshot.eval
+                self.sandboxEvalSource = snapshot.source
+                self.sandboxIsRefining = snapshot.isRefining
+                if let g = gradeMove, let pre = g.beforeEval {
+                    self.sandboxMoveFeedback = OpeningExplorerCoach.gradePlayedMove(
+                        playedSan: g.san,
+                        playedUci: g.uci,
+                        moverColor: g.color,
+                        beforeFen: g.beforeFen,
+                        beforeEval: pre,
+                        afterEval: snapshot.eval,
+                        wasRepertoireMove: false,
+                        repertoirePlan: nil,
+                        triggeredTrap: nil
+                    )
+                }
+            }
+
+            let res = await syzygyCheck
+            guard !Task.isCancelled, self.evalGeneration == gen else { return }
+            if let res {
+                self.syzygyResult = res
+                self.syzygyFen = fen
+            } else {
                 self.syzygyResult = nil
                 self.syzygyFen = nil
             }
@@ -1672,7 +1778,7 @@ public struct AnalyzeTabView: View {
         botThinking = true
         let fenNow = sandboxBoard.fen
         botTask = Task {
-            let reply = await store.computeBotReply(fen: fenNow, depth: 4)
+            let reply = await store.computeBotReply(fen: fenNow, depth: 15, strongNNUE: true)
             guard !Task.isCancelled && self.botGeneration == gen else { return }
             if let reply {
                 if store.activeSandboxFen != nil {
